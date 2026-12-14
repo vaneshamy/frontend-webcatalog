@@ -16,12 +16,15 @@
 | Kebutuhan | Paket |
 |---|---|
 | Vue 3 + Vite + TypeScript | sudah ada |
-| PrimeVue 5 | `primevue` `@primeuix/themes` `primeicons` |
+| PrimeVue 4 | `primevue@4` `@primeuix/themes@1` `primeicons@7` (MIT) |
 | Tailwind CSS 4 | `tailwindcss` `@tailwindcss/vite` `tailwindcss-primeui` |
 | HTTP | `axios` |
 | State & routing | `pinia` `vue-router` (sudah ada) |
 
 Tema: preset **Aura** dengan warna primary **merah Kencana** (`definePreset`), font default.
+
+> **Jangan upgrade ke PrimeVue 5 / primeicons 8 / @primeuix/themes 3:** versi itu berlisensi komersial
+> (PrimeUI License) dan menampilkan banner "Invalid PrimeUI License" tanpa license key.
 
 ## 2. Struktur folder target
 
@@ -81,13 +84,13 @@ src/
 - Ikuti preferensi: **satu layar tanpa scroll, judul menonjol, teks minimal.**
 
 ### Tahap 5 — Katalog publik (±2 jam)
-- [ ] `CatalogView`: `InputText` search (debounce 400 ms) + `Select` kategori (dengan jumlah produk),
+- [x] `CatalogView`: `InputText` search (debounce 400 ms) + `Select` kategori (dengan jumlah produk),
       grid `ProductCard` responsif (1/2/3/4 kolom), `Paginator`
-- [ ] search/kategori/page disinkronkan ke query URL (bisa refresh & share)
-- [ ] `ProductCard`: gambar (placeholder jika kosong), nama, kategori, harga format Rupiah,
+- [x] search/kategori/page disinkronkan ke query URL (bisa refresh & share)
+- [x] `ProductCard`: gambar (placeholder jika kosong), nama, kategori, harga format Rupiah,
       badge "Stok habis" bila `stock = 0`
-- [ ] `ProductDetailView`: gambar besar, info lengkap, tombol kembali; 404 → pesan "Produk tidak ditemukan"
-- [ ] State: `Skeleton` saat loading, `EmptyState` saat hasil kosong
+- [x] `ProductDetailView`: gambar besar, info lengkap, tombol kembali; 404 → pesan "Produk tidak ditemukan"
+- [x] State: `Skeleton` saat loading, `EmptyState` saat hasil kosong
 
 ### Tahap 6 — Admin (±4 jam)
 - [ ] **Dashboard**: 4 `StatCard` (total produk, published, draft, archived) + total kategori,
