@@ -93,16 +93,17 @@ src/
 - [x] State: `Skeleton` saat loading, `EmptyState` saat hasil kosong
 
 ### Tahap 6 — Admin (±4 jam)
-- [ ] **Dashboard**: 4 `StatCard` (total produk, published, draft, archived) + total kategori,
+- [x] **Dashboard**: 4 `StatCard` (total produk, published, draft, archived) + total kategori,
       tabel/list 5 produk terbaru dengan `StatusTag`
-- [ ] **Kategori**: `DataTable` (nama, deskripsi, jumlah produk, aksi), `Dialog` form tambah/ubah,
-      hapus via `ConfirmDialog`; 409 → Toast, tombol hapus diberi tooltip bila `products_count > 0`
-- [ ] **Produk (list)**: `DataTable` lazy + paginasi server, search (debounce) + `Select` kategori +
+- [x] **Kategori**: `DataTable` (nama, deskripsi, jumlah produk, aksi), `Dialog` form tambah/ubah,
+      hapus via `ConfirmDialog`; kategori berisi produk → toast peringatan (cek klien) dan
+      409 dari server tetap ditangani interceptor bila data di layar usang
+- [x] **Produk (list)**: `DataTable` lazy + paginasi server, search (debounce) + `Select` kategori +
       `Select` status, query di URL; kolom gambar, nama, kategori, harga, stok, status;
       ubah status cepat dari tabel (`Select` kecil → PATCH), aksi edit/hapus
-- [ ] **Produk (form)** create & edit satu komponen: `InputText` nama, `Select` kategori,
+- [x] **Produk (form)** create & edit satu komponen: `InputText` nama, `Select` kategori,
       `InputNumber` harga (Rupiah) & stok (min 0), `Textarea` deskripsi,
-      `SelectButton` status, `FileUpload` (preview, jpg/png/webp ≤ 2 MB);
+      `SelectButton` status, upload gambar (input file + preview, jpg/png/webp ≤ 2 MB);
       error 422 tampil di bawah field; tombol Simpan `:loading`; batal → kembali ke list
 
 ### Tahap 7 — Poles (±1 jam)
