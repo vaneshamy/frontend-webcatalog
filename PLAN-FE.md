@@ -75,9 +75,9 @@ src/
 - **Selesai jika:** buka `/admin` tanpa login → diarahkan ke `/login`.
 
 ### Tahap 4 — Login (±30 menit)
-- [ ] `Card` + `InputText` email + `Password` + `Button :loading`
-- [ ] Validasi klien (wajib isi, format email) + `Message` untuk error server
-- [ ] Sukses → ke `redirect` query atau `/admin`
+- [x] `Card` + `InputText` email + `Password` + `Button :loading`
+- [x] Validasi klien (wajib isi, format email) + `Message` untuk error server
+- [x] Sukses → ke `redirect` query atau `/admin`
 - Ikuti preferensi: **satu layar tanpa scroll, judul menonjol, teks minimal.**
 
 ### Tahap 5 — Katalog publik (±2 jam)
