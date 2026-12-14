@@ -1,0 +1,10 @@
+/* Urutan layer: utility Tailwind dideklarasikan setelah "primevue" agar bisa menimpa gaya komponen. */
+@layer theme, base, primevue, components, utilities;
+
+@import 'tailwindcss';
+@import 'tailwindcss-primeui';
+@import 'primeicons/primeicons.css';
+
+body {
+  @apply bg-surface-50 text-surface-800 antialiased;
+}
