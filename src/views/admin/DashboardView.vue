@@ -46,7 +46,7 @@ onMounted(load)
 
     <div
       v-if="loading && !summary"
-      class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5"
+      class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5"
       aria-busy="true"
     >
       <Skeleton v-for="n in 5" :key="n" height="5.5rem" border-radius="0.75rem" />
@@ -62,7 +62,7 @@ onMounted(load)
     </EmptyState>
 
     <template v-else>
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
         <StatCard
           label="Total Produk"
           :value="summary.total_products"
@@ -119,7 +119,7 @@ onMounted(load)
             <template #body="{ data }">
               <RouterLink
                 :to="{ name: 'admin-product-edit', params: { id: data.id } }"
-                class="flex items-center gap-3 hover:text-primary"
+                class="flex min-w-52 items-center gap-3 hover:text-primary"
               >
                 <span class="h-10 w-10 shrink-0 overflow-hidden rounded-lg">
                   <ProductImage :src="data.image_url" :alt="data.name" />

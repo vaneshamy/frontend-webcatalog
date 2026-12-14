@@ -107,10 +107,11 @@ src/
       error 422 tampil di bawah field; tombol Simpan `:loading`; batal → kembali ke list
 
 ### Tahap 7 — Poles (±1 jam)
-- [ ] Cek responsif (mobile 375 px, tablet, desktop)
-- [ ] Semua tombol aksi punya loading & disable saat proses; tidak ada double-submit
-- [ ] Matikan mock sementara (`VITE_USE_MOCK=false`, backend mati) → aplikasi tetap hidup + Toast error
-- [ ] `npm run type-check` dan `npm run lint` bersih
+- [x] Cek responsif (mobile 375 px, tablet, desktop)
+- [x] Semua tombol aksi punya loading & disable saat proses; tidak ada double-submit
+- [x] Matikan mock sementara (`VITE_USE_MOCK=false`, backend mati) → aplikasi tetap hidup + Toast error
+      (toast yang sama dalam 3 detik digabung jadi satu)
+- [x] `npm run type-check` dan `npm run lint` bersih
 
 ### Tahap 8 — Sambung ke backend (setelah API siap)
 - [ ] `VITE_USE_MOCK=false`, uji skenario video demo (`PLAN.md` §12)
