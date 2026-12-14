@@ -39,9 +39,12 @@ http.interceptors.response.use(
       notifyError('Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.', 'Koneksi gagal')
     } else if (status === 401) {
       const hadToken = tokenStorage.get() !== null
-      tokenStorage.clear()
-      // Import saat dibutuhkan agar http.ts tidak bergantung pada router saat dimuat.
-      const { default: router } = await import('@/router')
+      // Import saat dibutuhkan: router & store ikut mengimpor modul API (hindari impor melingkar).
+      const [{ useAuthStore }, { default: router }] = await Promise.all([
+        import('@/stores/auth'),
+        import('@/router'),
+      ])
+      useAuthStore().clear()
       const route = router.currentRoute.value
       if (route.meta.requiresAuth) {
         if (hadToken) notifyError('Sesi berakhir, silakan login kembali.', 'Sesi berakhir')

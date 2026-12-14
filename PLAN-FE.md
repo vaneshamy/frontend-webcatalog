@@ -67,10 +67,10 @@ src/
 - **Selesai jika:** `await getProducts()` di console mengembalikan data berpaginasi.
 
 ### Tahap 3 — Router, auth store, layout (±1 jam)
-- [ ] Routes sesuai `PLAN.md` §7 + `/:pathMatch(.*)*` → NotFound
-- [ ] Guard: `meta.requiresAuth` tanpa token → `/login?redirect=…`; `meta.guestOnly` saat login → `/admin`
-- [ ] `PublicLayout`: header (logo teks KENCANA + link Login Admin), footer
-- [ ] `AdminLayout`: sidebar (Dashboard, Kategori, Produk), topbar (nama admin, Logout),
+- [x] Routes sesuai `PLAN.md` §7 + `/:pathMatch(.*)*` → NotFound
+- [x] Guard: `meta.requiresAuth` tanpa token → `/login?redirect=…`; `meta.guestOnly` saat login → `/admin`
+- [x] `PublicLayout`: header (logo teks KENCANA + link Login Admin), footer
+- [x] `AdminLayout`: sidebar (Dashboard, Kategori, Produk), topbar (nama admin, Logout),
       sidebar jadi `Drawer` di layar kecil
 - **Selesai jika:** buka `/admin` tanpa login → diarahkan ke `/login`.
 

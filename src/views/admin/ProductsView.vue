@@ -1,0 +1,7 @@
+<!-- SEMENTARA: halaman diisi pada Tahap 6 (lihat PLAN-FE.md). -->
+<template>
+  <section class="rounded-xl border border-dashed border-surface-300 bg-white p-10 text-center">
+    <h2 class="text-xl font-semibold text-surface-900">Produk</h2>
+    <p class="mt-1 text-sm text-surface-500">Dikerjakan pada Tahap 6.</p>
+  </section>
+</template>
