@@ -1,7 +1,237 @@
-<!-- SEMENTARA: halaman diisi pada Tahap 5 (lihat PLAN-FE.md). -->
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
+import Button from 'primevue/button'
+import IconField from 'primevue/iconfield'
+import InputIcon from 'primevue/inputicon'
+import InputText from 'primevue/inputtext'
+import Paginator, { type PageState } from 'primevue/paginator'
+import Select from 'primevue/select'
+import Skeleton from 'primevue/skeleton'
+
+import { getCatalogCategories, getCatalogProducts } from '@/api/catalog'
+import EmptyState from '@/components/EmptyState.vue'
+import ProductCard from '@/components/ProductCard.vue'
+import { useDebouncedRef } from '@/composables/useDebouncedRef'
+import type { Category, PaginationMeta, Product } from '@/types'
+
+interface CatalogFilters {
+  search: string
+  category: string
+  page: number
+}
+
+const route = useRoute()
+const router = useRouter()
+
+// URL query adalah sumber kebenaran filter: bisa di-refresh, di-share, dan tombol Back berfungsi.
+const filters = computed<CatalogFilters>(() => ({
+  search: typeof route.query.search === 'string' ? route.query.search : '',
+  category: typeof route.query.category === 'string' ? route.query.category : '',
+  page: Math.max(1, Math.floor(Number(route.query.page)) || 1),
+}))
+const hasFilter = computed(() => filters.value.search !== '' || filters.value.category !== '')
+
+function setFilters(patch: Partial<CatalogFilters>, mode: 'push' | 'replace' = 'replace') {
+  const next = { ...filters.value, ...patch }
+  const query: LocationQueryRaw = {}
+  if (next.search) query.search = next.search
+  if (next.category) query.category = next.category
+  if (next.page > 1) query.page = String(next.page)
+  return router[mode]({ query })
+}
+
+// ---- Pencarian (debounce 400 ms) ----
+const searchInput = ref(filters.value.search)
+const debouncedSearch = useDebouncedRef(searchInput, 400)
+watch(debouncedSearch, (value) => {
+  const search = value.trim()
+  if (search !== filters.value.search) setFilters({ search, page: 1 })
+})
+// URL berubah dari luar (Back/Forward) → samakan isi kotak pencarian.
+watch(
+  () => filters.value.search,
+  (search) => {
+    if (search !== searchInput.value.trim()) searchInput.value = search
+  },
+)
+
+// ---- Kategori ----
+const categories = ref<Category[]>([])
+const categoryOptions = computed(() =>
+  categories.value.map((c) => ({ label: `${c.name} (${c.products_count})`, value: c.slug })),
+)
+const selectedCategory = computed({
+  get: () => filters.value.category || null,
+  set: (slug: string | null) => setFilters({ category: slug ?? '', page: 1 }),
+})
+
+onMounted(async () => {
+  try {
+    categories.value = await getCatalogCategories()
+  } catch {
+    // Filter kategori opsional; error jaringan sudah ditampilkan oleh interceptor.
+  }
+})
+
+// ---- Produk ----
+const products = ref<Product[]>([])
+const meta = ref<PaginationMeta | null>(null)
+const loading = ref(true)
+const failed = ref(false)
+let latestRequest = 0
+
+async function load() {
+  const requestId = ++latestRequest
+  const { search, category, page } = filters.value
+  loading.value = true
+  failed.value = false
+  try {
+    const result = await getCatalogProducts({
+      search: search || undefined,
+      category: category || undefined,
+      page,
+    })
+    // Abaikan respons lama bila filter sudah berubah lagi (mengetik cepat).
+    if (requestId !== latestRequest) return
+    // Nomor halaman melebihi jumlah halaman (mis. link lama) → pindah ke halaman terakhir.
+    if (result.meta.total > 0 && page > result.meta.last_page) {
+      await setFilters({ page: result.meta.last_page })
+      return
+    }
+    products.value = result.data
+    meta.value = result.meta
+  } catch {
+    if (requestId === latestRequest) failed.value = true
+  } finally {
+    if (requestId === latestRequest) loading.value = false
+  }
+}
+
+watch(
+  () => JSON.stringify(filters.value),
+  () => {
+    if (route.name === 'catalog') load()
+  },
+  { immediate: true },
+)
+
+function onPage(event: PageState) {
+  setFilters({ page: event.page + 1 }, 'push')
+}
+
+function resetFilters() {
+  searchInput.value = ''
+  router.replace({ query: {} })
+}
+</script>
+
 <template>
-  <section class="rounded-xl border border-dashed border-surface-300 bg-white p-10 text-center">
-    <h2 class="text-xl font-semibold text-surface-900">Katalog Produk</h2>
-    <p class="mt-1 text-sm text-surface-500">Dikerjakan pada Tahap 5.</p>
+  <section class="space-y-6">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div>
+        <h1 class="text-3xl font-bold text-surface-900">Katalog Produk</h1>
+        <p class="mt-1 text-surface-500">Baja ringan dan perlengkapan atap dari Kencana.</p>
+      </div>
+      <div class="flex flex-col gap-3 sm:flex-row">
+        <IconField class="sm:w-72">
+          <InputIcon class="pi pi-search" />
+          <InputText
+            v-model="searchInput"
+            type="search"
+            placeholder="Cari produk…"
+            aria-label="Cari produk"
+            fluid
+          />
+        </IconField>
+        <Select
+          v-model="selectedCategory"
+          :options="categoryOptions"
+          option-label="label"
+          option-value="value"
+          placeholder="Semua kategori"
+          aria-label="Filter kategori"
+          show-clear
+          class="sm:w-60"
+        />
+      </div>
+    </div>
+
+    <!-- Muat pertama: skeleton -->
+    <div
+      v-if="loading && !meta"
+      class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      aria-busy="true"
+      aria-label="Memuat produk"
+    >
+      <div
+        v-for="n in 8"
+        :key="n"
+        class="overflow-hidden rounded-xl border border-surface-200 bg-white"
+      >
+        <div class="aspect-[4/3]">
+          <Skeleton width="100%" height="100%" border-radius="0" />
+        </div>
+        <div class="space-y-2 p-4">
+          <Skeleton width="40%" height="0.75rem" />
+          <Skeleton width="85%" />
+          <Skeleton width="50%" height="1.5rem" class="!mt-4" />
+        </div>
+      </div>
+    </div>
+
+    <EmptyState
+      v-else-if="failed"
+      icon="pi pi-exclamation-triangle"
+      title="Gagal memuat produk"
+      description="Terjadi kendala saat mengambil data. Silakan coba lagi."
+    >
+      <Button label="Coba lagi" icon="pi pi-refresh" :loading="loading" @click="load" />
+    </EmptyState>
+
+    <div
+      v-else
+      class="space-y-6 transition-opacity"
+      :class="{ 'pointer-events-none opacity-50': loading }"
+      :aria-busy="loading"
+    >
+      <EmptyState
+        v-if="products.length === 0 && hasFilter"
+        icon="pi pi-search"
+        title="Produk tidak ditemukan"
+        description="Coba kata kunci lain atau pilih kategori yang berbeda."
+      >
+        <Button
+          label="Reset filter"
+          icon="pi pi-filter-slash"
+          severity="secondary"
+          variant="outlined"
+          @click="resetFilters"
+        />
+      </EmptyState>
+
+      <EmptyState
+        v-else-if="products.length === 0"
+        title="Belum ada produk"
+        description="Produk akan tampil di sini setelah dipublikasikan."
+      />
+
+      <template v-else>
+        <p v-if="meta" class="text-sm text-surface-500">
+          Menampilkan {{ meta.from }}–{{ meta.to }} dari {{ meta.total }} produk
+        </p>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <ProductCard v-for="product in products" :key="product.id" :product="product" />
+        </div>
+        <Paginator
+          v-if="meta && meta.last_page > 1"
+          :rows="meta.per_page"
+          :total-records="meta.total"
+          :first="(meta.current_page - 1) * meta.per_page"
+          class="!bg-transparent"
+          @page="onPage"
+        />
+      </template>
+    </div>
   </section>
 </template>

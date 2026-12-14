@@ -1,7 +1,126 @@
-<!-- SEMENTARA: halaman diisi pada Tahap 5 (lihat PLAN-FE.md). -->
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import Button from 'primevue/button'
+import Skeleton from 'primevue/skeleton'
+import Tag from 'primevue/tag'
+
+import { getCatalogProduct } from '@/api/catalog'
+import { isNotFound } from '@/api/http'
+import EmptyState from '@/components/EmptyState.vue'
+import ProductImage from '@/components/ProductImage.vue'
+import { formatRupiah } from '@/lib/format'
+import type { Product } from '@/types'
+
+const route = useRoute()
+
+const product = ref<Product | null>(null)
+const loading = ref(true)
+/** 'not-found' = produk tidak ada / belum published; 'error' = gagal memuat. */
+const problem = ref<'not-found' | 'error' | null>(null)
+
+async function load(slug: string) {
+  loading.value = true
+  problem.value = null
+  product.value = null
+  try {
+    product.value = await getCatalogProduct(slug)
+    document.title = `${product.value.name} · ${import.meta.env.VITE_APP_NAME}`
+  } catch (err) {
+    problem.value = isNotFound(err) ? 'not-found' : 'error'
+  } finally {
+    loading.value = false
+  }
+}
+
+watch(
+  () => route.params.slug,
+  (slug) => {
+    if (typeof slug === 'string') load(slug)
+  },
+  { immediate: true },
+)
+
+function retry() {
+  load(String(route.params.slug))
+}
+</script>
+
 <template>
-  <section class="rounded-xl border border-dashed border-surface-300 bg-white p-10 text-center">
-    <h2 class="text-xl font-semibold text-surface-900">Detail Produk</h2>
-    <p class="mt-1 text-sm text-surface-500">Dikerjakan pada Tahap 5.</p>
+  <section class="space-y-6">
+    <RouterLink
+      :to="{ name: 'catalog' }"
+      class="inline-flex items-center gap-2 text-sm font-medium text-surface-600 hover:text-primary"
+    >
+      <i class="pi pi-arrow-left text-xs" />
+      Kembali ke katalog
+    </RouterLink>
+
+    <div v-if="loading" class="grid gap-8 md:grid-cols-2" aria-busy="true" aria-label="Memuat produk">
+      <div class="aspect-square overflow-hidden rounded-2xl">
+        <Skeleton width="100%" height="100%" border-radius="0" />
+      </div>
+      <div class="space-y-4">
+        <Skeleton width="30%" height="1.5rem" />
+        <Skeleton width="80%" height="2.25rem" />
+        <Skeleton width="40%" height="2rem" />
+        <Skeleton height="6rem" />
+      </div>
+    </div>
+
+    <EmptyState
+      v-else-if="problem === 'not-found'"
+      icon="pi pi-search"
+      title="Produk tidak ditemukan"
+      description="Produk ini tidak tersedia atau sudah tidak ditampilkan di katalog."
+    >
+      <Button as="router-link" :to="{ name: 'catalog' }" label="Lihat katalog" icon="pi pi-th-large" />
+    </EmptyState>
+
+    <EmptyState
+      v-else-if="problem === 'error' || !product"
+      icon="pi pi-exclamation-triangle"
+      title="Gagal memuat produk"
+      description="Terjadi kendala saat mengambil data. Silakan coba lagi."
+    >
+      <Button label="Coba lagi" icon="pi pi-refresh" @click="retry" />
+    </EmptyState>
+
+    <article v-else class="grid gap-8 md:grid-cols-2">
+      <div class="aspect-square overflow-hidden rounded-2xl border border-surface-200 bg-white">
+        <ProductImage :src="product.image_url" :alt="product.name" />
+      </div>
+
+      <div class="flex flex-col gap-5">
+        <div class="space-y-3">
+          <RouterLink :to="{ name: 'catalog', query: { category: product.category.slug } }">
+            <Tag :value="product.category.name" severity="secondary" />
+          </RouterLink>
+          <h1 class="text-3xl font-bold text-surface-900">{{ product.name }}</h1>
+          <p class="text-3xl font-bold text-primary">{{ formatRupiah(product.price) }}</p>
+        </div>
+
+        <div class="flex items-center gap-2 text-sm">
+          <template v-if="product.stock > 0">
+            <i class="pi pi-check-circle text-green-600" />
+            <span class="text-surface-700">
+              Stok tersedia: <strong>{{ product.stock.toLocaleString('id-ID') }}</strong>
+            </span>
+          </template>
+          <template v-else>
+            <i class="pi pi-times-circle text-red-600" />
+            <span class="font-medium text-red-600">Stok habis</span>
+          </template>
+        </div>
+
+        <div class="border-t border-surface-200 pt-5">
+          <h2 class="mb-2 font-semibold text-surface-900">Deskripsi</h2>
+          <p v-if="product.description" class="whitespace-pre-line leading-relaxed text-surface-600">
+            {{ product.description }}
+          </p>
+          <p v-else class="italic text-surface-400">Belum ada deskripsi.</p>
+        </div>
+      </div>
+    </article>
   </section>
 </template>
