@@ -1,25 +1,15 @@
-import axios, { AxiosError, type AxiosAdapter } from 'axios'
+import axios, { AxiosError } from 'axios'
 
 import { notifyError } from '@/lib/toast'
 import { tokenStorage } from '@/lib/token'
 import type { ApiErrorBody } from '@/types'
 
-/**
- * Satu-satunya instance axios aplikasi. Semua modul di src/api memakai ini.
- *
- * VITE_USE_MOCK=true → request dijawab oleh mock adapter (src/api/mock), bukan server.
- * Interceptor tetap berjalan sama persis, jadi penanganan error teruji sejak awal.
- */
-const mockAdapter: AxiosAdapter = async (config) => {
-  const { mockAdapter } = await import('./mock/adapter')
-  return mockAdapter(config)
-}
+/** Satu-satunya instance axios aplikasi (REST API Laravel). Semua modul di src/api memakai ini. */
 
 export const http = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
   headers: { Accept: 'application/json' },
   timeout: 15000,
-  ...(import.meta.env.VITE_USE_MOCK === 'true' ? { adapter: mockAdapter } : {}),
 })
 
 http.interceptors.request.use((config) => {
