@@ -16,8 +16,8 @@ import type {
   Product,
   StockDirection,
   StockMovement,
+  SelectableStockReason,
   StockMovementPayload,
-  StockMovementReason,
 } from '@/types'
 
 /**
@@ -33,7 +33,6 @@ const emit = defineEmits<{
   saved: [product: Product, movement: StockMovement]
 }>()
 
-type SelectableReason = Exclude<StockMovementReason, 'initial'>
 type Field = 'direction' | 'quantity' | 'reason' | 'note'
 
 const DIRECTION_OPTIONS: { label: string; value: StockDirection; icon: string }[] = [
@@ -41,14 +40,13 @@ const DIRECTION_OPTIONS: { label: string; value: StockDirection; icon: string }[
   { label: 'Barang keluar', value: 'out', icon: 'pi pi-arrow-up' },
 ]
 /** Alasan per arah; sama dengan aturan StockMovementReason di backend. */
-const REASONS: Record<StockDirection, { label: string; value: SelectableReason }[]> = {
+const REASONS: Record<StockDirection, { label: string; value: SelectableStockReason }[]> = {
   in: [
     { label: 'Restock supplier', value: 'restock' },
     { label: 'Retur dari pembeli', value: 'return' },
     { label: 'Koreksi stok opname', value: 'opname' },
   ],
   out: [
-    { label: 'Terjual via WhatsApp', value: 'sold' },
     { label: 'Rusak / hilang', value: 'damaged' },
     { label: 'Koreksi stok opname', value: 'opname' },
   ],
@@ -60,7 +58,7 @@ const warnIfPublishedWithLowStock = usePublishStockWarning()
 
 const direction = ref<StockDirection>('in')
 const quantity = ref<number | null>(null)
-const reason = ref<SelectableReason | null>('restock')
+const reason = ref<SelectableStockReason | null>('restock')
 const note = ref('')
 const errors = ref<Partial<Record<Field, string>>>({})
 const saving = ref(false)
@@ -213,6 +211,14 @@ async function submit() {
       <Message v-if="errors.reason" severity="error" size="small" variant="simple">
         {{ errors.reason }}
       </Message>
+      <p v-if="direction === 'out'" class="text-xs text-surface-500">
+        Barang terjual dicatat lewat menu
+        <RouterLink
+          :to="{ name: 'admin-orders' }"
+          class="font-medium text-primary-600 hover:underline"
+          >Pesanan</RouterLink
+        >: stok terpotong otomatis saat pesanan dikonfirmasi.
+      </p>
 
       <div class="space-y-1.5">
         <label for="stock-note" class="block text-sm font-medium text-surface-700">
@@ -223,7 +229,7 @@ async function submit() {
           v-model="note"
           rows="2"
           maxlength="255"
-          placeholder="Mis. nomor nota atau nama pembeli"
+          placeholder="Mis. nomor surat jalan supplier"
           fluid
           :invalid="!!errors.note"
         />

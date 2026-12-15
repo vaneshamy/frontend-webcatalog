@@ -91,7 +91,14 @@ const formatQuantity = (quantity: number) =>
             <span class="block text-sm font-medium text-surface-900">
               {{ movement.reason_label }}
             </span>
-            <span v-if="movement.note" class="block text-sm break-words text-surface-600">
+            <RouterLink
+              v-if="movement.order"
+              :to="{ name: 'admin-order-detail', params: { id: movement.order.id } }"
+              class="block text-sm font-medium text-primary-600 hover:underline"
+            >
+              Pesanan {{ movement.order.code }}
+            </RouterLink>
+            <span v-else-if="movement.note" class="block text-sm break-words text-surface-600">
               {{ movement.note }}
             </span>
             <span class="block text-xs text-surface-500">

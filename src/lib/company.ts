@@ -7,8 +7,8 @@ export const COMPANY = {
   since: 1991,
   address: 'Jl. Bubutan No. 127–135, Surabaya',
   /** Nomor WhatsApp "Halo KENCANA" dalam format internasional (untuk wa.me). */
-  whatsapp: '6281131158000',
-  whatsappDisplay: '0811-3115-8000',
+  whatsapp: '6285755858155',
+  whatsappDisplay: '0857-5585-8155',
   socials: [
     {
       label: 'Instagram',
@@ -32,9 +32,15 @@ export const MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${encod
   `${COMPANY.name}, ${COMPANY.address}`,
 )}`
 
-/** Link wa.me dengan pesan yang sudah terisi. */
+/** Link wa.me ke Halo KENCANA dengan pesan yang sudah terisi. */
 export function whatsappUrl(message = 'Halo KENCANA, saya ingin bertanya tentang produk.'): string {
-  return `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(message)}`
+  return whatsappUrlFor(COMPANY.whatsapp, message)
+}
+
+/** Link wa.me ke nomor mana pun; "0812-3456-7890" dinormalkan menjadi 6281234567890. */
+export function whatsappUrlFor(phone: string, message: string): string {
+  const digits = phone.replace(/\D/g, '').replace(/^0/, '62')
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
 }
 
 /** Batas stok yang dianggap "terbatas" di katalog. */

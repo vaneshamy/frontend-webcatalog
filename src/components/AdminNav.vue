@@ -26,6 +26,12 @@ const items = [
       'admin-product-edit',
     ],
   },
+  {
+    label: 'Pesanan',
+    icon: 'pi pi-receipt',
+    to: 'admin-orders',
+    routes: ['admin-orders', 'admin-order-create', 'admin-order-detail', 'admin-order-edit'],
+  },
 ]
 
 const isActive = (routes: string[]) => routes.includes(String(route.name))

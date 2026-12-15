@@ -5,6 +5,7 @@ import Button from 'primevue/button'
 import InputNumber from 'primevue/inputnumber'
 import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
+import { useToast } from 'primevue/usetoast'
 
 import { getCatalogProduct, getCatalogProducts } from '@/api/catalog'
 import { isNotFound } from '@/api/http'
@@ -13,6 +14,8 @@ import ProductCard from '@/components/ProductCard.vue'
 import ProductImage from '@/components/ProductImage.vue'
 import { COMPANY, LOW_STOCK_THRESHOLD, whatsappUrl } from '@/lib/company'
 import { formatRupiah } from '@/lib/format'
+import { buildOrderMessage } from '@/lib/orderMessage'
+import { useCartStore } from '@/stores/cart'
 import type { Product } from '@/types'
 
 const route = useRoute()
@@ -88,20 +91,27 @@ const orderUrl = computed(() => {
       `Halo KENCANA, saya tertarik dengan produk "${item.name}" yang stoknya sedang habis. Kapan tersedia lagi?\n${link}`,
     )
   }
+  // Format sama dengan keranjang agar admin bisa menempelkannya di form Catat Pesanan.
   return whatsappUrl(
-    [
-      'Halo KENCANA, saya ingin memesan:',
-      `• Produk: ${item.name}`,
-      `• Kategori: ${item.category.name}`,
-      `• Jumlah: ${quantity.value.toLocaleString('id-ID')}`,
-      `• Harga satuan: ${formatRupiah(item.price)}`,
-      `• Perkiraan total: ${formatRupiah(estimatedTotal.value)}`,
-      `• Link: ${link}`,
-      '',
-      'Mohon info ketersediaan dan ongkos kirimnya. Terima kasih.',
-    ].join('\n'),
+    buildOrderMessage([{ name: item.name, quantity: quantity.value, price: item.price }]),
   )
 })
+
+// ---- Keranjang ----
+const cart = useCartStore()
+const toast = useToast()
+const inCart = computed(() => cart.items.find((item) => item.productId === product.value?.id))
+
+function addToCart() {
+  if (!product.value) return
+  cart.add(product.value, quantity.value)
+  toast.add({
+    severity: 'success',
+    summary: 'Masuk keranjang',
+    detail: `${product.value.name} ×${inCart.value?.quantity.toLocaleString('id-ID')}`,
+    life: 2500,
+  })
+}
 
 const assurances = [
   { icon: 'pi pi-verified', text: `Produk resmi KENCANA, teruji sejak ${COMPANY.since}` },
@@ -266,15 +276,33 @@ const assurances = [
                 </span>
               </div>
             </div>
-            <Button
-              as="a"
-              :href="orderUrl"
-              target="_blank"
-              rel="noopener"
-              label="Pesan via WhatsApp"
-              icon="pi pi-whatsapp"
-              class="btn-shine btn-neon !mt-5 w-full"
-            />
+            <div class="mt-5 grid gap-2 sm:grid-cols-2">
+              <Button
+                label="Tambah ke Keranjang"
+                icon="pi pi-cart-plus"
+                severity="secondary"
+                variant="outlined"
+                class="w-full"
+                @click="addToCart"
+              />
+              <Button
+                as="a"
+                :href="orderUrl"
+                target="_blank"
+                rel="noopener"
+                label="Pesan via WhatsApp"
+                icon="pi pi-whatsapp"
+                class="btn-shine btn-neon w-full"
+              />
+            </div>
+            <RouterLink
+              v-if="inCart"
+              :to="{ name: 'cart' }"
+              class="mt-3 flex items-center justify-center gap-2 text-sm font-medium text-primary-600 hover:underline"
+            >
+              <i class="pi pi-shopping-cart text-xs" />
+              {{ inCart.quantity.toLocaleString('id-ID') }} di keranjang · Lihat keranjang
+            </RouterLink>
             <p class="mt-3 text-xs leading-relaxed text-surface-500">
               Belum termasuk ongkos kirim. Ketersediaan dan harga akhir dikonfirmasi tim KENCANA
               lewat WhatsApp.

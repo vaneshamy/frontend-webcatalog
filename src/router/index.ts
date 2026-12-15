@@ -40,6 +40,12 @@ const router = createRouter({
           meta: { title: 'Beranda', fullBleed: true },
         },
         {
+          path: 'keranjang',
+          name: 'cart',
+          component: () => import('@/views/catalog/CartView.vue'),
+          meta: { title: 'Keranjang' },
+        },
+        {
           path: 'katalog',
           name: 'catalog',
           component: () => import('@/views/catalog/CatalogView.vue'),
@@ -112,6 +118,30 @@ const router = createRouter({
           name: 'admin-product-detail',
           component: () => import('@/views/admin/ProductDetailView.vue'),
           meta: { title: 'Detail Produk' },
+        },
+        {
+          path: 'orders',
+          name: 'admin-orders',
+          component: () => import('@/views/admin/OrdersView.vue'),
+          meta: { title: 'Pesanan' },
+        },
+        {
+          path: 'orders/create',
+          name: 'admin-order-create',
+          component: () => import('@/views/admin/OrderFormView.vue'),
+          meta: { title: 'Catat Pesanan' },
+        },
+        {
+          path: 'orders/:id(\\d+)',
+          name: 'admin-order-detail',
+          component: () => import('@/views/admin/OrderDetailView.vue'),
+          meta: { title: 'Detail Pesanan' },
+        },
+        {
+          path: 'orders/:id(\\d+)/edit',
+          name: 'admin-order-edit',
+          component: () => import('@/views/admin/OrderFormView.vue'),
+          meta: { title: 'Ubah Pesanan' },
         },
         {
           path: 'products/:id(\\d+)/edit',

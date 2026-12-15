@@ -8,6 +8,7 @@ import BrandMark from '@/components/BrandMark.vue'
 import WhatsAppWidget from '@/components/WhatsAppWidget.vue'
 import { COMPANY, MAPS_URL, whatsappUrl } from '@/lib/company'
 import { useAuthStore } from '@/stores/auth'
+import { useCartStore } from '@/stores/cart'
 import { useUiStore } from '@/stores/ui'
 
 interface NavItem {
@@ -17,6 +18,7 @@ interface NavItem {
 }
 
 const auth = useAuthStore()
+const cart = useCartStore()
 const ui = useUiStore()
 const route = useRoute()
 const year = new Date().getFullYear()
@@ -160,6 +162,22 @@ watch(
             aria-label="Cari produk"
           >
             <i class="pi pi-search" />
+          </RouterLink>
+          <RouterLink
+            v-tooltip.bottom="'Keranjang'"
+            :to="{ name: 'cart' }"
+            class="relative flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200"
+            :class="overHero ? 'hover:bg-white/10' : 'hover:bg-surface-100'"
+            :aria-label="cart.count > 0 ? `Keranjang, ${cart.count} produk` : 'Keranjang'"
+          >
+            <i class="pi pi-shopping-cart" />
+            <span
+              v-if="cart.count > 0"
+              class="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-600 px-1 text-[10px] font-bold leading-none text-white"
+              aria-hidden="true"
+            >
+              {{ cart.count > 99 ? '99+' : cart.count }}
+            </span>
           </RouterLink>
           <RouterLink
             v-tooltip.bottom="adminLink.label"

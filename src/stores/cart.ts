@@ -1,0 +1,150 @@
+import { computed, ref, watch } from 'vue'
+import { defineStore } from 'pinia'
+
+import type { Product } from '@/types'
+
+/** Satu produk di keranjang. Data produk disalin agar keranjang bisa tampil tanpa menunggu API. */
+export interface CartItem {
+  productId: number
+  slug: string
+  name: string
+  categoryName: string
+  imageUrl: string | null
+  price: number
+  stock: number
+  quantity: number
+  /** Ikut dikirim saat "Pesan via WhatsApp". */
+  selected: boolean
+}
+
+const STORAGE_KEY = 'kencana:cart'
+
+function isCartItem(value: unknown): value is CartItem {
+  if (typeof value !== 'object' || value === null) return false
+  const item = value as Record<string, unknown>
+  return (
+    typeof item.productId === 'number' &&
+    typeof item.slug === 'string' &&
+    typeof item.name === 'string' &&
+    typeof item.price === 'number' &&
+    typeof item.stock === 'number' &&
+    typeof item.quantity === 'number' &&
+    typeof item.selected === 'boolean'
+  )
+}
+
+/** Isi localStorage bisa rusak/kedaluwarsa (versi lama, diubah manual) → abaikan yang tidak valid. */
+function readStorage(): CartItem[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
+    return Array.isArray(parsed) ? parsed.filter(isCartItem) : []
+  } catch {
+    return []
+  }
+}
+
+const clamp = (quantity: number, stock: number) =>
+  Math.max(1, Math.min(Math.floor(quantity), stock))
+
+/**
+ * Keranjang pengunjung katalog, tersimpan di localStorage (tanpa akun). Pesanan tetap dikirim
+ * lewat WhatsApp; keranjang hanya mengumpulkan barangnya.
+ */
+export const useCartStore = defineStore('cart', () => {
+  const items = ref<CartItem[]>(readStorage())
+
+  watch(items, (value) => localStorage.setItem(STORAGE_KEY, JSON.stringify(value)), { deep: true })
+
+  // Keranjang diubah di tab lain → ikut diperbarui.
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY) items.value = readStorage()
+  })
+
+  const count = computed(() => items.value.length)
+  const selectedItems = computed(() =>
+    items.value.filter((item) => item.selected && item.stock > 0),
+  )
+  const selectedTotal = computed(() =>
+    selectedItems.value.reduce((sum, item) => sum + item.price * item.quantity, 0),
+  )
+
+  function snapshot(product: Product) {
+    return {
+      slug: product.slug,
+      name: product.name,
+      categoryName: product.category.name,
+      imageUrl: product.image_url,
+      price: product.price,
+      stock: product.stock,
+    }
+  }
+
+  /** Tambah produk; bila sudah ada, jumlahnya ditambahkan (maksimal sebanyak stok). */
+  function add(product: Product, quantity: number) {
+    if (product.stock < 1) return
+    const existing = items.value.find((item) => item.productId === product.id)
+    if (existing) {
+      Object.assign(existing, snapshot(product), {
+        quantity: clamp(existing.quantity + quantity, product.stock),
+        selected: true,
+      })
+    } else {
+      items.value.push({
+        productId: product.id,
+        ...snapshot(product),
+        quantity: clamp(quantity, product.stock),
+        selected: true,
+      })
+    }
+  }
+
+  function setQuantity(productId: number, quantity: number) {
+    const item = items.value.find((i) => i.productId === productId)
+    if (item && item.stock > 0) item.quantity = clamp(quantity, item.stock)
+  }
+
+  function remove(productId: number) {
+    items.value = items.value.filter((item) => item.productId !== productId)
+  }
+
+  function removeSelected() {
+    items.value = items.value.filter((item) => !item.selected)
+  }
+
+  function setAllSelected(selected: boolean) {
+    items.value.forEach((item) => (item.selected = selected && item.stock > 0))
+  }
+
+  /**
+   * Samakan dengan data katalog terbaru: harga/stok diperbarui, jumlah disesuaikan stok,
+   * dan produk yang sudah tidak tampil di katalog dihapus.
+   */
+  function sync(latest: Map<number, Product | null>) {
+    items.value = items.value.flatMap((item) => {
+      if (!latest.has(item.productId)) return [item]
+      const product = latest.get(item.productId)
+      if (!product) return []
+      return [
+        {
+          ...item,
+          ...snapshot(product),
+          quantity: product.stock > 0 ? clamp(item.quantity, product.stock) : item.quantity,
+          selected: item.selected && product.stock > 0,
+        },
+      ]
+    })
+  }
+
+  return {
+    items,
+    count,
+    selectedItems,
+    selectedTotal,
+    add,
+    setQuantity,
+    remove,
+    removeSelected,
+    setAllSelected,
+    sync,
+  }
+})

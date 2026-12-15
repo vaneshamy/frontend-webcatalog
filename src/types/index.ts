@@ -145,7 +145,13 @@ export type ProductImageInput = { id: number } | { file: File }
 // ---- Stok ----
 
 export type StockDirection = 'in' | 'out'
-export type StockMovementReason = 'initial' | 'restock' | 'return' | 'sold' | 'damaged' | 'opname'
+export type StockMovementReason =
+  'initial' | 'restock' | 'return' | 'sold' | 'damaged' | 'opname' | 'order_cancelled'
+/** Alasan yang bisa dipilih di dialog Ubah Stok; penjualan dicatat lewat Pesanan. */
+export type SelectableStockReason = Exclude<
+  StockMovementReason,
+  'initial' | 'sold' | 'order_cancelled'
+>
 
 /** Satu baris riwayat stok. `quantity` bertanda: + masuk, − keluar. */
 export interface StockMovement {
@@ -155,6 +161,8 @@ export interface StockMovement {
   reason: StockMovementReason
   reason_label: string
   note: string | null
+  /** Pesanan asal mutasi (terjual / dibatalkan); null untuk mutasi manual. */
+  order: { id: number; code: string } | null
   /** null = dicatat sistem (mis. stok awal dari data lama). */
   user: { id: number; name: string } | null
   created_at: string
@@ -163,7 +171,7 @@ export interface StockMovement {
 export interface StockMovementPayload {
   direction: StockDirection
   quantity: number
-  reason: Exclude<StockMovementReason, 'initial'>
+  reason: SelectableStockReason
   note: string | null
 }
 
@@ -171,6 +179,56 @@ export interface StockMovementResult {
   data: StockMovement
   /** Produk dengan stok terbaru. */
   product: Product
+}
+
+// ---- Pesanan ----
+
+export const ORDER_STATUSES = ['pending', 'confirmed', 'completed', 'cancelled'] as const
+export type OrderStatus = (typeof ORDER_STATUSES)[number]
+
+export interface OrderItem {
+  id: number
+  /** null = produknya sudah dihapus. */
+  product_id: number | null
+  /** Nama & harga saat pesanan dibuat/diubah. */
+  product_name: string
+  unit_price: number
+  quantity: number
+  subtotal: number
+  /** Data produk terkini; null bila produknya sudah dihapus. */
+  product: { id: number; slug: string; stock: number } | null
+}
+
+export interface Order {
+  id: number
+  /** mis. ORD-00012 */
+  code: string
+  customer_name: string
+  customer_phone: string
+  note: string | null
+  status: OrderStatus
+  status_label: string
+  /** Status tujuan yang diizinkan dari status sekarang. */
+  next_statuses: OrderStatus[]
+  total: number
+  items: OrderItem[]
+  /** Admin pencatat; null bila akunnya sudah dihapus. */
+  user: { id: number; name: string } | null
+  created_at: string
+  updated_at: string
+}
+
+export interface OrderPayload {
+  customer_name: string
+  customer_phone: string
+  note: string | null
+  items: { product_id: number; quantity: number }[]
+}
+
+export interface OrderQuery {
+  search?: string
+  status?: OrderStatus
+  page?: number
 }
 
 // ---- Query ----
