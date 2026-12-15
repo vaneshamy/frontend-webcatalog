@@ -1,48 +1,109 @@
-# frontend-webcatalog
+# Kencana Web Catalog — Frontend (Vue 3)
 
-This template should help get you started developing with Vue 3 in Vite.
+Frontend untuk **Admin Dashboard & Katalog Produk PT Kencana Maju Bersama** (Mini Task Web Developer Intern).
 
-## Recommended IDE Setup
+Satu aplikasi Vue berisi dua sisi: **katalog publik** (tanpa login) dan **admin dashboard** (wajib login). Semua data diambil dari REST API Laravel; tidak ada data statis di frontend.
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+| Repository | Isi |
+|---|---|
+| [backend-webcatalog](https://github.com/vaneshamy/backend-webcatalog) | Laravel 13 REST API + MySQL |
+| **frontend-webcatalog** (repo ini) | Vue 3 + Vite + TypeScript + PrimeVue 4 + Tailwind CSS 4 |
 
-## Recommended Browser Setup
+## Akun Admin (hasil seeder backend)
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+| Email | Password |
+|---|---|
+| `admin@kencana.test` | `password123` |
 
-## Type Support for `.vue` Imports in TS
+## Prasyarat
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+- Node.js **22.18+** atau **24.12+**, dan npm
+- [Backend](https://github.com/vaneshamy/backend-webcatalog) sudah berjalan di `http://localhost:8000` (ikuti README backend)
 
-## Customize configuration
+## Instalasi
 
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
+```bash
+git clone https://github.com/vaneshamy/frontend-webcatalog.git
+cd frontend-webcatalog
 npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
+cp .env.example .env
 npm run dev
 ```
 
-### Type-Check, Compile and Minify for Production
+Buka **http://localhost:5173**.
 
-```sh
-npm run build
+- Katalog publik: `http://localhost:5173/`
+- Login admin: `http://localhost:5173/login`
+
+> Backend hanya mengizinkan (CORS) origin `http://localhost:5173` dan `http://127.0.0.1:5173`. Bila Vite memakai port lain, tambahkan origin tersebut ke `FRONTEND_URL` di `.env` backend.
+
+### Variabel `.env`
+
+| Variabel | Default | Keterangan |
+|---|---|---|
+| `VITE_API_URL` | `http://localhost:8000/api` | Alamat REST API Laravel |
+| `VITE_APP_NAME` | `Web Catalog` | Nama aplikasi di judul tab browser |
+
+### Perintah lain
+
+| Perintah | Fungsi |
+|---|---|
+| `npm run build` | Type-check (`vue-tsc`) lalu build produksi ke `dist/` |
+| `npm run type-check` | Pengecekan tipe TypeScript saja |
+| `npm run lint` | ESLint + Oxlint |
+| `npm run preview` | Menjalankan hasil build secara lokal |
+
+## Fitur
+
+### Katalog publik
+
+- Grid produk **Published** dengan pencarian nama (debounce 400 ms), filter kategori, dan paginasi.
+- Filter, kata kunci, dan halaman tersimpan di URL, jadi bisa di-refresh, dibagikan, dan tombol Back berfungsi.
+- Halaman detail produk; produk Draft/Archived yang dibuka lewat URL menampilkan "Produk tidak ditemukan".
+- Badge **Stok habis**, placeholder bila produk tidak punya gambar.
+
+### Admin dashboard
+
+- **Login** dengan validasi, pesan "Email atau password salah", dan redirect kembali ke halaman yang dituju.
+  - **Ingat perangkat ini**: sesi disimpan di `localStorage` (token 30 hari); tanpa itu di `sessionStorage` dan hilang saat browser ditutup.
+  - **Lupa kata sandi** → link reset dikirim ke email → halaman **atur kata sandi baru**. Di lingkungan lokal link ada di `storage/logs/laravel.log` backend (lihat README backend).
+- **Dashboard**: total produk, jumlah per status, total kategori, dan produk terbaru. Kartu status langsung membuka daftar produk terfilter.
+- **Kategori**: tambah, lihat, ubah, hapus dengan dialog konfirmasi. Kategori yang masih punya produk ditolak dengan pesan jelas.
+- **Produk**: daftar dengan pencarian, filter kategori & status, ubah status cepat langsung dari tabel, serta form tambah/ubah.
+- **Upload gambar dengan crop**: setelah memilih gambar (maks. 10 MB), admin memilih area lewat kotak crop berasio 4:3 (sama dengan gambar di katalog) dengan pegangan di sudut/sisi. Hasilnya dikirim sebagai JPEG maks. 1200 px.
+- Halaman `/admin/*` hanya bisa dibuka setelah login; tamu diarahkan ke `/login`.
+
+### Penanganan error
+
+- Validasi di sisi klien, lalu error dari server (422) ditampilkan per field di bawah input.
+- Interceptor Axios terpusat:
+  - **401** → sesi dihapus dan diarahkan ke login ("Sesi berakhir").
+  - **409 / 429 / 500 / jaringan putus** → notifikasi Toast; aplikasi tetap berjalan.
+- Status loading (skeleton, tombol loading), empty state, dan tombol "Coba lagi" saat gagal memuat.
+
+## Struktur Kode
+
+```
+src/
+├── api/            http.ts (instance Axios + interceptor), auth, catalog, categories, products, dashboard
+├── components/     ProductCard, StatCard, StatusTag, ImageCropper, RoofTruss, BrandMark, EmptyState, ...
+├── composables/    useDebouncedRef (pencarian), useCountUp (animasi angka dashboard)
+├── layouts/        PublicLayout (katalog), AuthLayout (login & reset), AdminLayout (sidebar + topbar)
+├── lib/            format (Rupiah, tanggal), status, toast, token (penyimpanan token)
+├── router/         daftar route + guard requiresAuth / guestOnly
+├── stores/         auth.ts (Pinia: token, user, login, logout)
+├── types/          kontrak data API (Product, Category, Paginated, ...)
+└── views/
+    ├── catalog/    CatalogView, ProductDetailView
+    ├── auth/       LoginView, ForgotPasswordView, ResetPasswordView
+    └── admin/      DashboardView, CategoriesView, ProductsView, ProductFormView
 ```
 
-### Lint with [ESLint](https://eslint.org/)
+### Alur data
 
-```sh
-npm run lint
 ```
+View → src/api/*.ts → http.ts (Axios, header Authorization: Bearer <token>)
+     → Laravel REST API → MySQL
+```
+
+Setiap respons mengikuti format Laravel API Resource (`{ data }`, atau `{ data, meta }` untuk daftar berhalaman) dan tipenya didefinisikan di `src/types/index.ts`.
