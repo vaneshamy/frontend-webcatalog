@@ -19,10 +19,6 @@ export const STATUS_HINT: Record<ProductStatus, string> = {
   archived: 'Disembunyikan dari katalog',
 }
 
-/** Sama dengan aturan backend: produk Published wajib punya minimal satu foto. */
-export const PUBLISH_REQUIRES_IMAGE_MESSAGE =
-  'Produk wajib punya minimal 1 foto sebelum dipublikasikan ke katalog.'
-
 export const STATUS_OPTIONS = PRODUCT_STATUSES.map((value) => ({
   value,
   label: STATUS_LABEL[value],

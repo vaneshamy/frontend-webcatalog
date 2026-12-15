@@ -225,6 +225,9 @@ function validate(): boolean {
   if (isDelivery.value && form.shipping_cost === null) {
     e.shipping_cost = 'Ongkos kirim wajib diisi (isi 0 bila gratis).'
   }
+  if (isDelivery.value && !form.shipping_address.trim()) {
+    e.shipping_address = 'Alamat kirim wajib diisi.'
+  }
   rows.value.forEach((row, index) => {
     if (!row.productId) r[index] = 'Pilih produk.'
     else if (!row.quantity || row.quantity < 1) r[index] = 'Jumlah minimal 1.'
@@ -582,7 +585,7 @@ async function submit() {
             </div>
             <div class="space-y-1.5">
               <label for="shipping-address" class="block text-sm font-medium text-surface-700">
-                Alamat kirim <span class="font-normal text-surface-400">(opsional)</span>
+                Alamat kirim <span class="text-red-500">*</span>
               </label>
               <Textarea
                 id="shipping-address"
@@ -592,6 +595,7 @@ async function submit() {
                 auto-resize
                 fluid
                 :invalid="!!errors.shipping_address"
+                @update:model-value="delete errors.shipping_address"
               />
               <Message
                 v-if="errors.shipping_address"

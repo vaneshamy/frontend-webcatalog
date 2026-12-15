@@ -281,16 +281,10 @@ const STATUS_ACTION: Record<ProductStatus, { label: string; icon: string }> = {
 function openRowMenu(event: Event, product: Product) {
   const statusItems: MenuItem[] = STATUS_OPTIONS.filter(
     (option) => option.value !== product.status,
-  ).map((option) => {
-    const needsImage = option.value === 'published' && product.images.length === 0
-    return {
-      ...STATUS_ACTION[option.value],
-      // Tanpa foto tidak bisa dipublikasikan (aturan yang sama ditegakkan di backend).
-      disabled: needsImage,
-      hint: needsImage ? 'Butuh minimal 1 foto' : undefined,
-      command: () => changeStatus(product, option.value),
-    }
-  })
+  ).map((option) => ({
+    ...STATUS_ACTION[option.value],
+    command: () => changeStatus(product, option.value),
+  }))
 
   rowMenuItems.value = [
     ...(product.status === 'published'
