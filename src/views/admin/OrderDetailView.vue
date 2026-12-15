@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Skeleton from 'primevue/skeleton'
 
 import { isNotFound } from '@/api/http'
 import { getOrder } from '@/api/orders'
 import EmptyState from '@/components/EmptyState.vue'
+import OrderInvoiceDialog from '@/components/OrderInvoiceDialog.vue'
 import OrderStatusTag from '@/components/OrderStatusTag.vue'
 import { useOrderStatusChange, type OrderStatusTarget } from '@/composables/useOrderStatusChange'
 import { whatsappUrlFor } from '@/lib/company'
@@ -23,6 +24,7 @@ const STATUS_HINT: Record<Order['status'], string> = {
 }
 
 const route = useRoute()
+const router = useRouter()
 const orderId = computed(() => Number(route.params.id))
 const order = ref<Order | null>(null)
 const loading = ref(true)
@@ -34,6 +36,11 @@ async function load() {
   try {
     order.value = await getOrder(orderId.value)
     document.title = `${order.value.code} · ${import.meta.env.VITE_APP_NAME}`
+    // Baru disimpan (?nota=1) → nota langsung tampil; query dihapus agar refresh tidak membukanya lagi.
+    if (route.query.nota === '1') {
+      invoiceOpen.value = true
+      router.replace({ query: {} })
+    }
   } catch (err) {
     problem.value = isNotFound(err) ? 'not-found' : 'error'
   } finally {
@@ -41,10 +48,13 @@ async function load() {
   }
 }
 
+const invoiceOpen = ref(false)
+
+// Hanya id yang memicu muat ulang (menghapus ?nota=1 tidak perlu request baru).
 watch(
-  () => route.fullPath,
-  () => {
-    if (route.name === 'admin-order-detail') load()
+  () => (route.name === 'admin-order-detail' ? route.params.id : null),
+  (id) => {
+    if (id) load()
   },
   { immediate: true },
 )
@@ -56,6 +66,22 @@ const statusActions = computed(() =>
     .filter((status): status is OrderStatusTarget => status !== 'pending')
     .map((status) => ({ status, ...ORDER_STATUS_ACTION[status] })),
 )
+
+/** Rincian di atas total: subtotal barang & ongkos kirim. */
+const summaryRows = computed(() => {
+  const current = order.value
+  if (!current) return []
+  const shipping =
+    current.fulfillment === 'pickup'
+      ? 'Ambil sendiri'
+      : current.shipping_cost > 0
+        ? formatRupiah(current.shipping_cost)
+        : 'Gratis'
+  return [
+    { label: 'Subtotal barang', value: formatRupiah(current.items_total) },
+    { label: 'Ongkos kirim', value: shipping },
+  ]
+})
 
 /** Stok kurang hanya relevan sebelum dikonfirmasi (stok belum dipotong). */
 function lacksStock(item: OrderItem): boolean {
@@ -121,6 +147,13 @@ function lacksStock(item: OrderItem): boolean {
             variant="outlined"
           />
           <Button
+            label="Nota"
+            icon="pi pi-file-pdf"
+            severity="secondary"
+            variant="outlined"
+            @click="invoiceOpen = true"
+          />
+          <Button
             v-for="action in statusActions"
             :key="action.status"
             :label="action.label"
@@ -179,6 +212,11 @@ function lacksStock(item: OrderItem): boolean {
               </tr>
             </tbody>
             <tfoot class="border-t border-surface-200">
+              <tr v-for="row in summaryRows" :key="row.label" class="text-surface-600">
+                <td colspan="2" class="px-5 pt-3 sm:hidden">{{ row.label }}</td>
+                <td colspan="3" class="hidden px-5 pt-3 sm:table-cell">{{ row.label }}</td>
+                <td class="px-5 pt-3 text-right tabular-nums">{{ row.value }}</td>
+              </tr>
               <tr>
                 <td colspan="2" class="px-5 py-4 text-surface-500 sm:hidden">Total</td>
                 <td colspan="3" class="hidden px-5 py-4 text-surface-500 sm:table-cell">Total</td>
@@ -204,6 +242,16 @@ function lacksStock(item: OrderItem): boolean {
               <dt class="text-surface-500">WhatsApp</dt>
               <dd class="font-medium text-surface-900">{{ order.customer_phone }}</dd>
             </div>
+            <div>
+              <dt class="text-surface-500">Pengiriman</dt>
+              <dd class="font-medium text-surface-900">{{ order.fulfillment_label }}</dd>
+              <dd
+                v-if="order.fulfillment === 'delivery' && order.shipping_address"
+                class="whitespace-pre-line break-words text-surface-700"
+              >
+                {{ order.shipping_address }}
+              </dd>
+            </div>
             <div v-if="order.note">
               <dt class="text-surface-500">Catatan</dt>
               <dd class="whitespace-pre-line break-words text-surface-800">{{ order.note }}</dd>
@@ -228,5 +276,7 @@ function lacksStock(item: OrderItem): boolean {
         </section>
       </div>
     </template>
+
+    <OrderInvoiceDialog :order="invoiceOpen ? order : null" @close="invoiceOpen = false" />
   </div>
 </template>

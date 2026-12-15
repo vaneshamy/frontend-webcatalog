@@ -1,4 +1,5 @@
 import { formatRupiah } from '@/lib/format'
+import type { Order } from '@/types'
 
 /**
  * Format pesan pesanan WhatsApp dari katalog (keranjang & detail produk), dan pembacanya
@@ -41,6 +42,32 @@ export function buildOrderMessage(items: OrderMessageItem[], customerName = ''):
     ...(name ? [`${NAME_LABEL} ${name}`] : []),
     '',
     'Mohon info ketersediaan dan ongkos kirimnya. Terima kasih.',
+  ].join('\n')
+}
+
+/** Ringkasan nota untuk dikirim admin ke pembeli (file PDF dilampirkan manual di WhatsApp). */
+export function buildInvoiceMessage(order: Order): string {
+  const lines = order.items.map(
+    (item, index) =>
+      `${index + 1}. ${item.product_name}${ITEM_SEPARATOR}${item.quantity.toLocaleString('id-ID')} × ${formatRupiah(item.unit_price)} = ${formatRupiah(item.subtotal)}`,
+  )
+  const shipping =
+    order.fulfillment === 'pickup'
+      ? 'Ambil sendiri'
+      : order.shipping_cost > 0
+        ? formatRupiah(order.shipping_cost)
+        : 'Gratis'
+
+  return [
+    `Halo ${order.customer_name}, berikut nota pesanan ${order.code} dari KENCANA:`,
+    '',
+    ...lines,
+    '',
+    `Subtotal barang: ${formatRupiah(order.items_total)}`,
+    `Ongkos kirim: ${shipping}`,
+    `*Total: ${formatRupiah(order.total)}*`,
+    '',
+    'Nota PDF terlampir. Terima kasih telah berbelanja di KENCANA.',
   ].join('\n')
 }
 

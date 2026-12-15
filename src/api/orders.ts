@@ -24,6 +24,21 @@ export async function updateOrder(id: number, payload: OrderPayload): Promise<Or
   return data.data
 }
 
+/** Nota pesanan (PDF). Butuh token, jadi diunduh lewat axios lalu disimpan sebagai file. */
+export async function downloadOrderInvoice(order: Pick<Order, 'id' | 'code'>): Promise<void> {
+  const { data } = await http.get<Blob>(`/admin/orders/${order.id}/invoice`, {
+    responseType: 'blob',
+    // Pencetakan PDF bisa lebih lama dari batas default.
+    timeout: 90_000,
+  })
+  const url = URL.createObjectURL(data)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `nota-${order.code}.pdf`
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 /**
  * Konfirmasi memotong stok semua barang (gagal 422 bila ada yang kurang);
  * batal setelah dikonfirmasi mengembalikan stok.

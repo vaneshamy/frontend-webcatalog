@@ -294,6 +294,10 @@ function restoreLastSent() {
             <dt class="text-surface-500">Produk dipilih</dt>
             <dd class="font-medium text-surface-900">{{ cart.selectedItems.length }}</dd>
           </div>
+          <div class="flex justify-between gap-3">
+            <dt class="text-surface-500">Ongkos kirim</dt>
+            <dd class="text-right text-surface-700">Dikonfirmasi lewat WhatsApp</dd>
+          </div>
           <div class="flex items-end justify-between border-t border-surface-100 pt-3">
             <dt class="text-surface-500">Perkiraan total</dt>
             <dd class="font-display text-3xl font-bold text-surface-900">
@@ -328,8 +332,9 @@ function restoreLastSent() {
           @click="sendOrder"
         />
         <p class="text-xs leading-relaxed text-surface-500">
-          Daftar produk yang dicentang akan terkirim ke Halo KENCANA. Belum termasuk ongkos kirim;
-          ketersediaan dan harga akhir dikonfirmasi lewat WhatsApp.
+          Daftar produk yang dicentang akan terkirim ke Halo KENCANA. Total belum termasuk ongkos
+          kirim: ongkir, ketersediaan, dan harga akhir dikonfirmasi lewat WhatsApp, lalu Anda
+          menerima nota pesanan.
         </p>
       </aside>
     </div>

@@ -6,6 +6,7 @@ import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Select from 'primevue/select'
+import SelectButton from 'primevue/selectbutton'
 import Skeleton from 'primevue/skeleton'
 import Textarea from 'primevue/textarea'
 import { useToast } from 'primevue/usetoast'
@@ -16,7 +17,7 @@ import { getProducts } from '@/api/products'
 import EmptyState from '@/components/EmptyState.vue'
 import { formatRupiah } from '@/lib/format'
 import { parseOrderMessage } from '@/lib/orderMessage'
-import type { Order, OrderPayload, Product } from '@/types'
+import type { Order, OrderFulfillment, OrderPayload, Product } from '@/types'
 
 /** Sama dengan OrderRequest::MAX_ITEMS / MAX_QUANTITY di backend. */
 const MAX_ITEMS = 50
@@ -24,7 +25,21 @@ const MAX_QUANTITY = 1_000_000
 /** Batas per_page daftar produk admin. */
 const PRODUCTS_PER_PAGE = 100
 
-type Field = 'customer_name' | 'customer_phone' | 'note' | 'items'
+type Field =
+  | 'customer_name'
+  | 'customer_phone'
+  | 'note'
+  | 'fulfillment'
+  | 'shipping_cost'
+  | 'shipping_address'
+  | 'items'
+
+const FULFILLMENT_OPTIONS: { label: string; value: OrderFulfillment; icon: string }[] = [
+  { label: 'Diantar', value: 'delivery', icon: 'pi pi-truck' },
+  { label: 'Ambil sendiri', value: 'pickup', icon: 'pi pi-building' },
+]
+/** Sama dengan OrderRequest::MAX_SHIPPING_COST. */
+const MAX_SHIPPING_COST = 100_000_000
 
 interface ItemRow {
   /** Kunci v-for lokal. */
@@ -42,7 +57,15 @@ const orderId = computed(() => Number(route.params.id))
 
 // ---- State ----
 const products = ref<Product[]>([])
-const form = reactive({ customer_name: '', customer_phone: '', note: '' })
+const form = reactive({
+  customer_name: '',
+  customer_phone: '',
+  note: '',
+  fulfillment: 'delivery' as OrderFulfillment,
+  /** Ongkir yang disepakati lewat WhatsApp; null = belum diisi. */
+  shipping_cost: null as number | null,
+  shipping_address: '',
+})
 let nextKey = 0
 const newRow = (productId: number | null = null, quantity: number | null = 1): ItemRow => ({
   key: nextKey++,
@@ -101,6 +124,9 @@ async function load() {
         customer_name: order.customer_name,
         customer_phone: order.customer_phone,
         note: order.note ?? '',
+        fulfillment: order.fulfillment,
+        shipping_cost: order.fulfillment === 'delivery' ? order.shipping_cost : null,
+        shipping_address: order.shipping_address ?? '',
       })
       // Baris yang produknya sudah dihapus dikosongkan agar admin memilih ulang.
       rows.value = order.items.map((item) => newRow(item.product_id, item.quantity))
@@ -139,7 +165,10 @@ function optionsFor(row: ItemRow) {
 
 const subtotal = (row: ItemRow) =>
   (productById.value.get(row.productId ?? -1)?.price ?? 0) * (row.quantity ?? 0)
-const total = computed(() => rows.value.reduce((sum, row) => sum + subtotal(row), 0))
+const itemsTotal = computed(() => rows.value.reduce((sum, row) => sum + subtotal(row), 0))
+const isDelivery = computed(() => form.fulfillment === 'delivery')
+const shippingCost = computed(() => (isDelivery.value ? (form.shipping_cost ?? 0) : 0))
+const total = computed(() => itemsTotal.value + shippingCost.value)
 
 /** Stok baru dipotong saat dikonfirmasi; di sini hanya peringatan. */
 function stockWarning(row: ItemRow): string | null {
@@ -193,6 +222,9 @@ function validate(): boolean {
   const r: Record<number, string> = {}
   if (!form.customer_name.trim()) e.customer_name = 'Nama pembeli wajib diisi.'
   if (!form.customer_phone.trim()) e.customer_phone = 'Nomor WhatsApp pembeli wajib diisi.'
+  if (isDelivery.value && form.shipping_cost === null) {
+    e.shipping_cost = 'Ongkos kirim wajib diisi (isi 0 bila gratis).'
+  }
   rows.value.forEach((row, index) => {
     if (!row.productId) r[index] = 'Pilih produk.'
     else if (!row.quantity || row.quantity < 1) r[index] = 'Jumlah minimal 1.'
@@ -209,6 +241,9 @@ async function submit() {
     customer_name: form.customer_name.trim(),
     customer_phone: form.customer_phone.trim(),
     note: form.note.trim() || null,
+    fulfillment: form.fulfillment,
+    shipping_cost: isDelivery.value ? form.shipping_cost : null,
+    shipping_address: isDelivery.value ? form.shipping_address.trim() || null : null,
     items: rows.value.map((row) => ({ product_id: row.productId!, quantity: row.quantity! })),
   }
   try {
@@ -221,7 +256,12 @@ async function submit() {
       detail: `${order.code} · ${formatRupiah(order.total)}`,
       life: 2500,
     })
-    await router.push({ name: 'admin-order-detail', params: { id: order.id } })
+    // Detail langsung membuka nota agar admin bisa mengunduh & mengirimkannya ke pembeli.
+    await router.push({
+      name: 'admin-order-detail',
+      params: { id: order.id },
+      query: { nota: '1' },
+    })
   } catch (err) {
     // 422 → tampil di field/baris masing-masing; error lain sudah di-toast interceptor.
     const fieldErrors = getFieldErrors(err)
@@ -436,12 +476,24 @@ async function submit() {
             :disabled="rows.length >= MAX_ITEMS"
             @click="addRow"
           />
-          <p class="text-right">
-            <span class="block text-xs uppercase tracking-wide text-surface-500">Total</span>
-            <span class="font-display text-3xl font-bold text-surface-900">
-              {{ formatRupiah(total) }}
-            </span>
-          </p>
+          <dl class="min-w-56 space-y-1 text-sm">
+            <div class="flex justify-between gap-6">
+              <dt class="text-surface-500">Subtotal barang</dt>
+              <dd class="tabular-nums">{{ formatRupiah(itemsTotal) }}</dd>
+            </div>
+            <div class="flex justify-between gap-6">
+              <dt class="text-surface-500">Ongkos kirim</dt>
+              <dd class="tabular-nums">
+                {{ isDelivery ? formatRupiah(shippingCost) : 'Ambil sendiri' }}
+              </dd>
+            </div>
+            <div class="flex items-end justify-between gap-6 border-t border-surface-100 pt-2">
+              <dt class="text-xs uppercase tracking-wide text-surface-500">Total</dt>
+              <dd class="font-display text-3xl font-bold text-surface-900">
+                {{ formatRupiah(total) }}
+              </dd>
+            </div>
+          </dl>
         </div>
       </section>
 
@@ -486,6 +538,78 @@ async function submit() {
             {{ errors.customer_phone }}
           </Message>
         </div>
+        <div class="space-y-3 border-t border-surface-100 pt-5">
+          <span id="fulfillment-label" class="block text-sm font-medium text-surface-700">
+            Pengiriman <span class="text-red-500">*</span>
+          </span>
+          <SelectButton
+            v-model="form.fulfillment"
+            :options="FULFILLMENT_OPTIONS"
+            option-label="label"
+            option-value="value"
+            :allow-empty="false"
+            aria-labelledby="fulfillment-label"
+            class="w-full [&>*]:flex-1"
+            @change="delete errors.shipping_cost"
+          >
+            <template #option="{ option }">
+              <i :class="option.icon" class="text-xs" />
+              <span>{{ option.label }}</span>
+            </template>
+          </SelectButton>
+          <template v-if="isDelivery">
+            <div class="space-y-1.5">
+              <label for="shipping-cost" class="block text-sm font-medium text-surface-700">
+                Ongkos kirim <span class="text-red-500">*</span>
+              </label>
+              <InputNumber
+                v-model="form.shipping_cost"
+                input-id="shipping-cost"
+                mode="currency"
+                currency="IDR"
+                locale="id-ID"
+                :min="0"
+                :max="MAX_SHIPPING_COST"
+                :max-fraction-digits="0"
+                placeholder="Sesuai kesepakatan di WhatsApp"
+                fluid
+                :invalid="!!errors.shipping_cost"
+                @input="delete errors.shipping_cost"
+              />
+              <Message v-if="errors.shipping_cost" severity="error" size="small" variant="simple">
+                {{ errors.shipping_cost }}
+              </Message>
+            </div>
+            <div class="space-y-1.5">
+              <label for="shipping-address" class="block text-sm font-medium text-surface-700">
+                Alamat kirim <span class="font-normal text-surface-400">(opsional)</span>
+              </label>
+              <Textarea
+                id="shipping-address"
+                v-model="form.shipping_address"
+                rows="2"
+                maxlength="500"
+                auto-resize
+                fluid
+                :invalid="!!errors.shipping_address"
+              />
+              <Message
+                v-if="errors.shipping_address"
+                severity="error"
+                size="small"
+                variant="simple"
+              >
+                {{ errors.shipping_address }}
+              </Message>
+            </div>
+          </template>
+          <p v-else class="text-xs text-surface-500">
+            Tanpa ongkos kirim; barang diambil di gudang.
+          </p>
+          <Message v-if="errors.fulfillment" severity="error" size="small" variant="simple">
+            {{ errors.fulfillment }}
+          </Message>
+        </div>
         <div class="space-y-1.5">
           <label for="order-note" class="block text-sm font-medium text-surface-700">
             Catatan <span class="font-normal text-surface-400">(opsional)</span>
@@ -495,7 +619,7 @@ async function submit() {
             v-model="form.note"
             rows="3"
             maxlength="500"
-            placeholder="Mis. alamat kirim atau jadwal pengambilan"
+            placeholder="Mis. jadwal kirim atau pengambilan"
             auto-resize
             fluid
             :invalid="!!errors.note"

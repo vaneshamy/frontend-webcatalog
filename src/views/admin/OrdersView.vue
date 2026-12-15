@@ -13,6 +13,7 @@ import Select from 'primevue/select'
 
 import { getOrders } from '@/api/orders'
 import EmptyState from '@/components/EmptyState.vue'
+import OrderInvoiceDialog from '@/components/OrderInvoiceDialog.vue'
 import OrderStatusTag from '@/components/OrderStatusTag.vue'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import { useOrderStatusChange, type OrderStatusTarget } from '@/composables/useOrderStatusChange'
@@ -130,6 +131,8 @@ function onStatusChanged(updated: Order) {
   else orders.value = orders.value.map((o) => (o.id === updated.id ? updated : o))
 }
 
+const invoiceOrder = ref<Order | null>(null)
+
 const rowMenu = ref<InstanceType<typeof Menu> | null>(null)
 const rowMenuItems = ref<MenuItem[]>([])
 
@@ -149,6 +152,7 @@ function openRowMenu(event: Event, order: Order) {
       icon: 'pi pi-eye',
       command: () => router.push({ name: 'admin-order-detail', params: { id: order.id } }),
     },
+    { label: 'Nota', icon: 'pi pi-file-pdf', command: () => (invoiceOrder.value = order) },
     ...(order.status === 'pending'
       ? [
           {
@@ -304,5 +308,7 @@ function openRowMenu(event: Event, order: Order) {
         </template>
       </Menu>
     </div>
+
+    <OrderInvoiceDialog :order="invoiceOrder" @close="invoiceOrder = null" />
   </div>
 </template>

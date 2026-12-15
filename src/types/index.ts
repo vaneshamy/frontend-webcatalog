@@ -186,6 +186,9 @@ export interface StockMovementResult {
 export const ORDER_STATUSES = ['pending', 'confirmed', 'completed', 'cancelled'] as const
 export type OrderStatus = (typeof ORDER_STATUSES)[number]
 
+/** delivery = diantar, pickup = ambil sendiri (tanpa ongkir). */
+export type OrderFulfillment = 'delivery' | 'pickup'
+
 export interface OrderItem {
   id: number
   /** null = produknya sudah dihapus. */
@@ -206,10 +209,17 @@ export interface Order {
   customer_name: string
   customer_phone: string
   note: string | null
+  fulfillment: OrderFulfillment
+  fulfillment_label: string
+  shipping_cost: number
+  shipping_address: string | null
   status: OrderStatus
   status_label: string
   /** Status tujuan yang diizinkan dari status sekarang. */
   next_statuses: OrderStatus[]
+  /** Jumlah harga barang. */
+  items_total: number
+  /** Barang + ongkos kirim. */
   total: number
   items: OrderItem[]
   /** Admin pencatat; null bila akunnya sudah dihapus. */
@@ -222,6 +232,10 @@ export interface OrderPayload {
   customer_name: string
   customer_phone: string
   note: string | null
+  fulfillment: OrderFulfillment
+  /** Diabaikan server untuk pickup. */
+  shipping_cost: number | null
+  shipping_address: string | null
   items: { product_id: number; quantity: number }[]
 }
 
