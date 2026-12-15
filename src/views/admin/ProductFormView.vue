@@ -18,7 +18,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import ImageCropper from '@/components/ImageCropper.vue'
 import ProductImage from '@/components/ProductImage.vue'
 import { usePublishStockWarning } from '@/composables/usePublishStockWarning'
-import { STATUS_HINT, STATUS_OPTIONS } from '@/lib/status'
+import { STATUS_HINT, STATUS_OPTIONS, PUBLISH_REQUIRES_IMAGE_MESSAGE } from '@/lib/status'
 import { MAX_PRODUCT_IMAGES } from '@/types'
 import type { Category, ProductPayload, ProductStatus } from '@/types'
 
@@ -223,6 +223,9 @@ function validate(): boolean {
   if (form.stock === null) e.stock = 'Stok wajib diisi.'
   else if (form.stock < 0) e.stock = 'Stok tidak boleh negatif.'
   else if (!Number.isInteger(form.stock)) e.stock = 'Stok harus berupa bilangan bulat.'
+  if (form.status === 'published' && gallery.value.length === 0) {
+    e.image = PUBLISH_REQUIRES_IMAGE_MESSAGE
+  }
   errors.value = e
   return Object.keys(e).length === 0
 }
@@ -441,6 +444,14 @@ function clearError(field: Field) {
             <i class="pi pi-info-circle" />
             {{ STATUS_HINT[form.status] }}
           </p>
+          <Message
+            v-if="form.status === 'published' && gallery.length === 0"
+            severity="warn"
+            size="small"
+            variant="simple"
+          >
+            Tambahkan minimal 1 foto di bawah agar produk bisa dipublikasikan.
+          </Message>
           <Message v-if="errors.status" severity="error" size="small" variant="simple">
             {{ errors.status }}
           </Message>

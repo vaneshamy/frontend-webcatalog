@@ -250,8 +250,17 @@ async function changeStatus(product: Product, status: ProductStatus) {
     // Dengan filter status aktif, produk bisa keluar dari daftar → muat ulang.
     if (filters.value.status) await load()
     else products.value = products.value.map((p) => (p.id === updated.id ? updated : p))
-  } catch {
-    // Error sudah di-toast oleh interceptor; status di tabel tetap yang lama.
+  } catch (error) {
+    // 422 (mis. dipublikasikan tanpa foto) tidak di-toast interceptor → tampilkan di sini.
+    const fieldError = Object.values(getFieldErrors(error))[0]
+    if (fieldError) {
+      toast.add({
+        severity: 'error',
+        summary: 'Status tidak diubah',
+        detail: fieldError,
+        life: 5000,
+      })
+    }
   } finally {
     statusSaving.value = null
   }
@@ -271,10 +280,16 @@ const STATUS_ACTION: Record<ProductStatus, { label: string; icon: string }> = {
 function openRowMenu(event: Event, product: Product) {
   const statusItems: MenuItem[] = STATUS_OPTIONS.filter(
     (option) => option.value !== product.status,
-  ).map((option) => ({
-    ...STATUS_ACTION[option.value],
-    command: () => changeStatus(product, option.value),
-  }))
+  ).map((option) => {
+    const needsImage = option.value === 'published' && product.images.length === 0
+    return {
+      ...STATUS_ACTION[option.value],
+      // Tanpa foto tidak bisa dipublikasikan (aturan yang sama ditegakkan di backend).
+      disabled: needsImage,
+      hint: needsImage ? 'Butuh minimal 1 foto' : undefined,
+      command: () => changeStatus(product, option.value),
+    }
+  })
 
   rowMenuItems.value = [
     ...(product.status === 'published'
@@ -625,7 +640,10 @@ function askDelete(product: Product) {
             :class="{ '!text-red-600': item.danger }"
           >
             <i :class="[item.icon, { '!text-red-600': item.danger }]" />
-            <span>{{ item.label }}</span>
+            <span>
+              {{ item.label }}
+              <span v-if="item.hint" class="block text-xs text-surface-400">{{ item.hint }}</span>
+            </span>
           </a>
         </template>
       </Menu>
