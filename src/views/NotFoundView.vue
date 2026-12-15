@@ -11,8 +11,8 @@ import Button from 'primevue/button'
     <p class="text-surface-500">Alamat yang Anda buka tidak tersedia.</p>
     <Button
       as="router-link"
-      :to="{ name: 'catalog' }"
-      label="Kembali ke Katalog"
+      :to="{ name: 'home' }"
+      label="Kembali ke Beranda"
       icon="pi pi-arrow-left"
     />
   </section>

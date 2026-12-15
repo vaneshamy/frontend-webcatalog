@@ -78,7 +78,7 @@ const isActive = (routes: string[]) => routes.includes(String(route.name))
 
     <div class="relative z-10 border-t border-white/10 p-3">
       <a
-        href="/"
+        href="/katalog"
         target="_blank"
         rel="noopener"
         class="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-all duration-200 hover:translate-x-1 hover:bg-white/[0.04] hover:text-primary-400"

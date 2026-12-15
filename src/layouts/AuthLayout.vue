@@ -11,7 +11,7 @@ const year = new Date().getFullYear()
     <aside
       class="relative hidden flex-col justify-between overflow-hidden bg-zinc-950 p-12 text-white lg:flex"
     >
-      <RouterLink :to="{ name: 'catalog' }" class="w-fit animate-fade-in leading-none">
+      <RouterLink :to="{ name: 'home' }" class="w-fit animate-fade-in leading-none">
         <span class="block font-display text-3xl font-bold tracking-wide text-primary-500">
           KENCANA
         </span>
@@ -39,7 +39,7 @@ const year = new Date().getFullYear()
     <!-- Panel kanan: form -->
     <section class="flex items-center justify-center p-6 sm:p-10">
       <div class="w-full max-w-sm">
-        <RouterLink :to="{ name: 'catalog' }" class="mb-12 block w-fit leading-none lg:hidden">
+        <RouterLink :to="{ name: 'home' }" class="mb-12 block w-fit leading-none lg:hidden">
           <span class="block font-display text-3xl font-bold tracking-wide text-primary">
             KENCANA
           </span>
@@ -57,13 +57,13 @@ const year = new Date().getFullYear()
         </RouterView>
 
         <RouterLink
-          :to="{ name: 'catalog' }"
+          :to="{ name: 'home' }"
           class="group mt-8 inline-flex items-center gap-2 text-sm text-surface-500 transition-colors hover:text-primary"
         >
           <i
             class="pi pi-arrow-left text-xs transition-transform duration-200 group-hover:-translate-x-1"
           />
-          Kembali ke katalog
+          Kembali ke beranda
         </RouterLink>
       </div>
     </section>

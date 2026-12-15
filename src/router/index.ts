@@ -10,6 +10,8 @@ declare module 'vue-router' {
     guestOnly?: boolean
     /** Judul halaman (tab browser & topbar admin). */
     title?: string
+    /** Halaman publik yang mengatur lebar & jarak section-nya sendiri (tanpa kontainer layout). */
+    fullBleed?: boolean
   }
 }
 
@@ -17,7 +19,15 @@ const APP_NAME = import.meta.env.VITE_APP_NAME
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
+  scrollBehavior(to, from, saved) {
+    if (saved) return saved
+    if (!to.hash) return { top: 0 }
+    // Pindah dari halaman lain: tunggu transisi halaman selesai agar section-nya sudah ada di DOM.
+    const delay = to.name === from.name ? 0 : 350
+    return new Promise((resolve) => {
+      window.setTimeout(() => resolve({ el: to.hash, behavior: 'smooth' }), delay)
+    })
+  },
   routes: [
     {
       path: '/',
@@ -25,6 +35,12 @@ const router = createRouter({
       children: [
         {
           path: '',
+          name: 'home',
+          component: () => import('@/views/HomeView.vue'),
+          meta: { title: 'Beranda', fullBleed: true },
+        },
+        {
+          path: 'katalog',
           name: 'catalog',
           component: () => import('@/views/catalog/CatalogView.vue'),
           meta: { title: 'Katalog Produk' },

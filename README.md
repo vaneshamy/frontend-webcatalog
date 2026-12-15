@@ -32,7 +32,8 @@ npm run dev
 
 Buka **http://localhost:5173**.
 
-- Katalog publik: `http://localhost:5173/`
+- Beranda pengunjung: `http://localhost:5173/`
+- Katalog publik: `http://localhost:5173/katalog`
 - Login admin: `http://localhost:5173/login`
 
 > Backend hanya mengizinkan (CORS) origin `http://localhost:5173` dan `http://127.0.0.1:5173`. Bila Vite memakai port lain, tambahkan origin tersebut ke `FRONTEND_URL` di `.env` backend.
@@ -54,6 +55,12 @@ Buka **http://localhost:5173**.
 | `npm run preview` | Menjalankan hasil build secara lokal |
 
 ## Fitur
+
+### Beranda pengunjung
+
+- Animasi pembuka (preloader) saat pertama kali membuka beranda; tampil sekali per sesi browser, bisa dilewati, dan tidak tampil bila sistem disetel "kurangi animasi".
+- Navbar: Beranda, Katalog, Kategori, Produk Terbaru, Tentang, serta tombol Login Admin/Dashboard; menu hamburger di layar kecil.
+- Hero dengan pencarian cepat ke katalog dan jumlah produk/kategori, daftar kategori, 4 produk terbaru, dan bagian tentang. Semua data produk & kategori diambil dari API katalog.
 
 ### Katalog publik
 
@@ -88,12 +95,13 @@ src/
 ├── api/            http.ts (instance Axios + interceptor), auth, catalog, categories, products, dashboard
 ├── components/     ProductCard, StatCard, StatusTag, ImageCropper, RoofTruss, BrandMark, EmptyState, ...
 ├── composables/    useDebouncedRef (pencarian), useCountUp (animasi angka dashboard)
-├── layouts/        PublicLayout (katalog), AuthLayout (login & reset), AdminLayout (sidebar + topbar)
+├── layouts/        PublicLayout (navbar publik: beranda & katalog), AuthLayout (login & reset), AdminLayout (sidebar + topbar)
 ├── lib/            format (Rupiah, tanggal), status, toast, token (penyimpanan token)
 ├── router/         daftar route + guard requiresAuth / guestOnly
 ├── stores/         auth.ts (Pinia: token, user, login, logout)
 ├── types/          kontrak data API (Product, Category, Paginated, ...)
 └── views/
+    ├── HomeView    beranda pengunjung (preloader, kategori, produk terbaru)
     ├── catalog/    CatalogView, ProductDetailView
     ├── auth/       LoginView, ForgotPasswordView, ResetPasswordView
     └── admin/      DashboardView, CategoriesView, ProductsView, ProductFormView
