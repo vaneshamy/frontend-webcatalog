@@ -7,6 +7,7 @@ import Popover from 'primevue/popover'
 import { useToast } from 'primevue/usetoast'
 
 import AdminNav from '@/components/AdminNav.vue'
+import PageLoadingOverlay from '@/components/PageLoadingOverlay.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useStockAlertsStore } from '@/stores/stockAlerts'
 
@@ -189,7 +190,8 @@ async function logout() {
         </div>
       </header>
 
-      <main class="flex-1 p-4 sm:p-6">
+      <main class="relative flex-1 p-4 sm:p-6">
+        <PageLoadingOverlay />
         <RouterView v-slot="{ Component, route: current }">
           <Transition name="page" mode="out-in">
             <component :is="Component" :key="current.name" />

@@ -1,4 +1,5 @@
 import axios, { AxiosError } from 'axios'
+import { computed, ref } from 'vue'
 
 import { notifyError } from '@/lib/toast'
 import { tokenStorage } from '@/lib/token'
@@ -12,15 +13,32 @@ export const http = axios.create({
   timeout: 15000,
 })
 
+/**
+ * Jumlah request pengambilan data (GET) yang sedang berjalan; dasar overlay loading halaman.
+ * Simpan/ubah tidak dihitung karena tombolnya sudah punya spinner sendiri, begitu juga unduhan
+ * file (blob) yang punya indikatornya sendiri.
+ */
+const pendingLoads = ref(0)
+export const isPageLoading = computed(() => pendingLoads.value > 0)
+
+function isPageLoad(config: { method?: string; responseType?: string }): boolean {
+  return (config.method ?? 'get').toLowerCase() === 'get' && config.responseType !== 'blob'
+}
+
 http.interceptors.request.use((config) => {
+  if (isPageLoad(config)) pendingLoads.value++
   const token = tokenStorage.get()
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
 http.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (isPageLoad(response.config)) pendingLoads.value--
+    return response
+  },
   async (error: AxiosError<ApiErrorBody>) => {
+    if (error.config && isPageLoad(error.config)) pendingLoads.value--
     const status = error.response?.status
     const message = error.response?.data?.message
 

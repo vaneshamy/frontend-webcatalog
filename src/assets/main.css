@@ -210,6 +210,17 @@ body {
   transform: none;
 }
 
+/*
+ * Loading tabel: lingkaran bawaan PrimeVue disembunyikan; indikator loading ada di overlay
+ * seluruh halaman (PageLoadingOverlay). Pesan "belum ada data" tidak ditampilkan selama memuat.
+ */
+.p-datatable-mask {
+  display: none !important;
+}
+.p-datatable:has(.p-datatable-mask) .p-datatable-empty-message {
+  visibility: hidden;
+}
+
 /* Hormati preferensi pengguna yang ingin mengurangi animasi. */
 @media (prefers-reduced-motion: reduce) {
   *,
