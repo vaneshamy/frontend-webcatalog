@@ -83,8 +83,15 @@ export interface DashboardSummary {
   }
   low_stock_threshold: number
   stale_draft_days: number
-  /** Rupiah: jumlah harga × stok produk Published. */
-  inventory_value: number
+  /** Maks. 5 produk, terurut dari penjualan terbanyak dalam `top_selling_days` hari. */
+  top_selling: TopSellingProduct[]
+  top_selling_days: number
+}
+
+/** Produk terlaris: `sold` = jumlah unit "Terjual via WhatsApp" pada periode dashboard. */
+export interface TopSellingProduct {
+  product: Product
+  sold: number
 }
 
 /** Notifikasi stok: produk Published yang stoknya habis/menipis. */

@@ -81,7 +81,7 @@ Buka **http://localhost:5173**.
   - **Ingat perangkat ini**: sesi disimpan di `localStorage` (token 30 hari); tanpa itu di `sessionStorage` dan hilang saat browser ditutup.
   - **Lupa kata sandi** → link reset dikirim ke email → halaman **atur kata sandi baru**. Di lingkungan lokal link ada di `storage/logs/laravel.log` backend (lihat README backend).
 - **Dashboard**: total produk, jumlah per status, total kategori, dan produk terbaru. Kartu status langsung membuka daftar produk terfilter.
-- **Perlu tindakan**: jumlah produk Published dengan stok habis, stok menipis (≤ 10), serta draft lebih dari 7 hari; tiap baris membuka daftar produk yang sudah terfilter. Ditambah **nilai stok katalog**.
+- **Perlu tindakan**: jumlah produk Published dengan stok habis, stok menipis (≤ 10), serta draft lebih dari 7 hari; tiap baris membuka daftar produk yang sudah terfilter. Di sebelahnya **5 produk terlaris** 30 hari terakhir beserta kategorinya (dihitung dari mutasi stok "Terjual via WhatsApp").
 - **Notifikasi stok**: ikon lonceng di header admin dengan jumlah produk Published yang stoknya habis/menipis. Saat produk dipublikasikan atau disimpan dengan stok menipis/habis, muncul peringatan (toast).
 - Filter **kondisi** di daftar produk: stok habis, stok menipis, tanpa foto.
 - **Ubah Stok**: dialog barang masuk/keluar dengan alasan, catatan, dan pratinjau "stok lama → stok baru" (merah bila stok tidak cukup). Bisa dibuka dari menu titik tiga di daftar produk, notifikasi lonceng, dan halaman ubah produk. Saat mengubah produk, kolom stok hanya-baca. **Riwayat stok** (siapa, kapan, alasan, stok sesudahnya) tampil 10 baris per halaman dengan pagination.

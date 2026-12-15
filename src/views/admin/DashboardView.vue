@@ -85,6 +85,11 @@ const attentionItems = computed<AttentionItem[]>(() => {
 })
 const attentionTotal = computed(() => attentionItems.value.reduce((sum, i) => sum + i.count, 0))
 
+/** Penjualan tertinggi, acuan panjang bar tiap produk terlaris. */
+const topSold = computed(() =>
+  Math.max(1, ...(summary.value?.top_selling.map((t) => t.sold) ?? [])),
+)
+
 const today = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(new Date())
 </script>
 
@@ -107,12 +112,19 @@ const today = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(new
       />
     </div>
 
-    <div
-      v-if="loading && !summary"
-      class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5"
-      aria-busy="true"
-    >
-      <Skeleton v-for="n in 5" :key="n" height="7rem" border-radius="0.5rem" />
+    <div v-if="loading && !summary" class="space-y-4" aria-busy="true">
+      <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+        <Skeleton
+          v-for="n in 5"
+          :key="n"
+          height="7rem"
+          border-radius="0.5rem"
+          :class="{ 'col-span-2 lg:col-span-1': n === 1 }"
+        />
+      </div>
+      <div class="grid gap-4 lg:grid-cols-2">
+        <Skeleton v-for="n in 2" :key="n" height="20rem" border-radius="0.75rem" />
+      </div>
     </div>
 
     <EmptyState
@@ -125,9 +137,10 @@ const today = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(new
     </EmptyState>
 
     <template v-else>
-      <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
+      <!-- 5 kartu: di layar kecil "Total Produk" selebar dua kolom agar baris tetap rata -->
+      <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
         <StatCard
-          class="stagger animate-fade-up"
+          class="stagger col-span-2 animate-fade-up lg:col-span-1"
           :style="{ '--i': 0 }"
           label="Total Produk"
           :value="summary.total_products"
@@ -173,10 +186,10 @@ const today = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(new
         />
       </div>
 
-      <div class="grid gap-4 lg:grid-cols-3">
+      <div class="grid gap-4 lg:grid-cols-2">
         <!-- Perlu tindakan -->
         <section
-          class="animate-fade-up overflow-hidden rounded-xl border border-surface-200 bg-white [animation-delay:240ms] lg:col-span-2"
+          class="flex animate-fade-up flex-col overflow-hidden rounded-xl border border-surface-200 bg-white [animation-delay:240ms]"
         >
           <div class="flex items-center justify-between border-b border-surface-200 px-5 py-4">
             <h2 class="font-display text-xl font-bold uppercase tracking-wide text-surface-900">
@@ -189,11 +202,12 @@ const today = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(new
               <i class="pi pi-check-circle" /> Semua aman
             </span>
           </div>
-          <ul class="divide-y divide-surface-100">
-            <li v-for="item in attentionItems" :key="item.key">
+          <!-- Baris meregang mengikuti tinggi kartu "Produk Terlaris" di sebelahnya -->
+          <ul class="flex flex-1 flex-col divide-y divide-surface-100">
+            <li v-for="item in attentionItems" :key="item.key" class="flex flex-1">
               <RouterLink
                 :to="item.to"
-                class="group flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-surface-50"
+                class="group flex flex-1 items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-50"
               >
                 <span
                   class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
@@ -219,22 +233,82 @@ const today = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(new
           </ul>
         </section>
 
-        <div class="flex flex-col gap-4">
-          <!-- Nilai stok katalog -->
-          <section
-            class="animate-fade-up rounded-xl border border-surface-200 bg-white p-5 [animation-delay:300ms]"
+        <!-- Produk terlaris -->
+        <section
+          class="flex animate-fade-up flex-col overflow-hidden rounded-xl border border-surface-200 bg-white [animation-delay:300ms]"
+        >
+          <div class="flex items-center justify-between border-b border-surface-200 px-5 py-4">
+            <h2 class="font-display text-xl font-bold uppercase tracking-wide text-surface-900">
+              Produk Terlaris
+            </h2>
+            <span class="text-sm text-surface-500"
+              >{{ summary.top_selling_days }} hari terakhir</span
+            >
+          </div>
+
+          <ol v-if="summary.top_selling.length" class="flex-1 divide-y divide-surface-100">
+            <li v-for="(item, index) in summary.top_selling" :key="item.product.id">
+              <RouterLink
+                :to="{ name: 'admin-product-detail', params: { id: item.product.id } }"
+                class="group flex items-center gap-3 px-5 py-3 transition-colors hover:bg-surface-50"
+              >
+                <span
+                  class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-display text-sm font-bold"
+                  :class="
+                    index === 0 ? 'bg-primary-500 text-white' : 'bg-surface-100 text-surface-600'
+                  "
+                >
+                  {{ index + 1 }}
+                </span>
+                <span class="h-10 w-10 shrink-0 overflow-hidden rounded-lg">
+                  <ProductImage :src="item.product.image_url" :alt="item.product.name" />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span
+                    class="block truncate font-medium text-surface-900 group-hover:text-primary"
+                  >
+                    {{ item.product.name }}
+                  </span>
+                  <span class="mt-1 flex items-center gap-2">
+                    <span
+                      class="shrink-0 rounded bg-surface-100 px-1.5 py-0.5 text-[11px] font-medium text-surface-600"
+                    >
+                      {{ item.product.category.name }}
+                    </span>
+                    <span class="h-1 flex-1 overflow-hidden rounded-full bg-surface-100">
+                      <span
+                        class="block h-full rounded-full bg-primary-400"
+                        :style="{ width: `${(item.sold / topSold) * 100}%` }"
+                      />
+                    </span>
+                  </span>
+                </span>
+                <span class="w-16 shrink-0 text-right">
+                  <span class="block font-display text-2xl font-bold leading-none tabular-nums">
+                    {{ item.sold.toLocaleString('id-ID') }}
+                  </span>
+                  <span class="text-xs text-surface-500">terjual</span>
+                </span>
+              </RouterLink>
+            </li>
+          </ol>
+
+          <div
+            v-else
+            class="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center"
           >
-            <p class="text-[11px] font-semibold uppercase tracking-[0.15em] text-surface-500">
-              Nilai Stok Katalog
+            <span
+              class="flex h-11 w-11 items-center justify-center rounded-full bg-surface-100 text-surface-500"
+            >
+              <i class="pi pi-chart-bar" />
+            </span>
+            <p class="font-medium text-surface-900">Belum ada penjualan tercatat</p>
+            <p class="max-w-xs text-sm text-surface-500">
+              Catat penjualan lewat <strong>Ubah Stok</strong> → alasan
+              <em>Terjual via WhatsApp</em> agar produk terlaris muncul di sini.
             </p>
-            <p class="mt-3 font-display text-3xl font-bold text-surface-900">
-              {{ formatRupiah(summary.inventory_value) }}
-            </p>
-            <p class="mt-1 text-sm text-surface-500">
-              Harga × stok dari {{ summary.status_counts.published }} produk Published.
-            </p>
-          </section>
-        </div>
+          </div>
+        </section>
       </div>
 
       <section
