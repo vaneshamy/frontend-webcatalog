@@ -1,0 +1,282 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import Button from 'primevue/button'
+import Skeleton from 'primevue/skeleton'
+
+import { isNotFound } from '@/api/http'
+import { getProduct } from '@/api/products'
+import EmptyState from '@/components/EmptyState.vue'
+import ProductImage from '@/components/ProductImage.vue'
+import StatusTag from '@/components/StatusTag.vue'
+import StockAdjustDialog from '@/components/StockAdjustDialog.vue'
+import StockHistory from '@/components/StockHistory.vue'
+import { LOW_STOCK_THRESHOLD } from '@/lib/company'
+import { formatDateTime, formatRupiah } from '@/lib/format'
+import { STATUS_HINT } from '@/lib/status'
+import type { Product } from '@/types'
+
+/**
+ * Detail produk untuk admin (semua status): galeri, harga & stok, deskripsi, dan riwayat stok.
+ * Dibuka dengan `?ubah-stok=1` (mis. dari notifikasi stok) → dialog Ubah Stok langsung terbuka.
+ */
+const route = useRoute()
+const router = useRouter()
+
+const productId = computed(() => Number(route.params.id))
+const product = ref<Product | null>(null)
+const loading = ref(true)
+const problem = ref<'not-found' | 'error' | null>(null)
+const activeImage = ref(0)
+
+const stockDialogOpen = ref(false)
+/** Naik setiap stok berubah → riwayat dimuat ulang ke halaman pertama. */
+const stockHistoryVersion = ref(0)
+
+async function load() {
+  loading.value = true
+  problem.value = null
+  activeImage.value = 0
+  try {
+    product.value = await getProduct(productId.value)
+    document.title = `${product.value.name} · ${import.meta.env.VITE_APP_NAME}`
+    stockDialogOpen.value = route.query['ubah-stok'] === '1'
+  } catch (err) {
+    problem.value = isNotFound(err) ? 'not-found' : 'error'
+  } finally {
+    loading.value = false
+  }
+}
+
+watch(
+  () => route.fullPath,
+  () => {
+    if (route.name === 'admin-product-detail') load()
+  },
+  { immediate: true },
+)
+
+const shownImage = computed(() => product.value?.images[activeImage.value]?.url ?? null)
+
+const stockState = computed(() => {
+  const stock = product.value?.stock ?? 0
+  if (stock === 0) return { label: 'Stok habis', class: 'bg-red-50 text-red-700' }
+  if (stock <= LOW_STOCK_THRESHOLD)
+    return { label: 'Stok menipis', class: 'bg-amber-50 text-amber-700' }
+  return { label: 'Stok aman', class: 'bg-green-50 text-green-700' }
+})
+
+const catalogUrl = computed(() =>
+  product.value
+    ? router.resolve({ name: 'product-detail', params: { slug: product.value.slug } }).href
+    : '',
+)
+
+function onStockSaved(updated: Product) {
+  product.value = updated
+  stockDialogOpen.value = false
+  stockHistoryVersion.value++
+}
+</script>
+
+<template>
+  <div class="space-y-4">
+    <RouterLink
+      :to="{ name: 'admin-products' }"
+      class="inline-flex items-center gap-2 text-sm font-medium text-surface-600 hover:text-primary"
+    >
+      <i class="pi pi-arrow-left text-xs" />
+      Kembali ke daftar produk
+    </RouterLink>
+
+    <div v-if="loading && !product" class="grid gap-6 lg:grid-cols-5" aria-busy="true">
+      <Skeleton class="lg:col-span-2" height="22rem" border-radius="0.75rem" />
+      <Skeleton class="lg:col-span-3" height="22rem" border-radius="0.75rem" />
+    </div>
+
+    <EmptyState
+      v-else-if="problem === 'not-found'"
+      icon="pi pi-search"
+      title="Produk tidak ditemukan"
+      description="Produk ini mungkin sudah dihapus."
+    >
+      <Button as="router-link" :to="{ name: 'admin-products' }" label="Ke daftar produk" />
+    </EmptyState>
+
+    <EmptyState
+      v-else-if="problem === 'error' || !product"
+      icon="pi pi-exclamation-triangle"
+      title="Gagal memuat produk"
+      description="Terjadi kendala saat mengambil data. Silakan coba lagi."
+    >
+      <Button label="Coba lagi" icon="pi pi-refresh" @click="load" />
+    </EmptyState>
+
+    <template v-else>
+      <!-- Judul + aksi -->
+      <div class="flex animate-fade-up flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <StatusTag :status="product.status" />
+            <span class="text-sm text-surface-500">{{ STATUS_HINT[product.status] }}</span>
+          </div>
+          <h2 class="mt-2 text-2xl font-semibold break-words text-surface-900">
+            {{ product.name }}
+          </h2>
+          <p class="text-sm text-surface-500">{{ product.category.name }}</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <Button
+            v-if="product.status === 'published'"
+            as="a"
+            :href="catalogUrl"
+            target="_blank"
+            rel="noopener"
+            label="Lihat di katalog"
+            icon="pi pi-external-link"
+            severity="secondary"
+            variant="outlined"
+          />
+          <Button
+            label="Ubah Stok"
+            icon="pi pi-sort-alt"
+            severity="secondary"
+            variant="outlined"
+            @click="stockDialogOpen = true"
+          />
+          <Button
+            as="router-link"
+            :to="{ name: 'admin-product-edit', params: { id: product.id } }"
+            label="Ubah Produk"
+            icon="pi pi-pencil"
+            class="btn-shine btn-neon"
+          />
+        </div>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-5">
+        <!-- Galeri -->
+        <section class="animate-fade-up space-y-3 lg:col-span-2">
+          <div class="aspect-[4/3] overflow-hidden rounded-xl border border-surface-200 bg-white">
+            <ProductImage :key="shownImage ?? ''" :src="shownImage" :alt="product.name" />
+          </div>
+          <div
+            v-if="product.images.length > 1"
+            class="grid grid-cols-5 gap-2"
+            role="group"
+            aria-label="Pilih gambar produk"
+          >
+            <button
+              v-for="(image, index) in product.images"
+              :key="image.id"
+              type="button"
+              class="relative aspect-[4/3] overflow-hidden rounded-md border-2 bg-white transition-colors"
+              :class="
+                index === activeImage
+                  ? 'border-primary-500'
+                  : 'border-transparent opacity-70 hover:opacity-100'
+              "
+              :aria-label="`Gambar ${index + 1} dari ${product.images.length}${index === 0 ? ' (cover)' : ''}`"
+              :aria-pressed="index === activeImage"
+              @click="activeImage = index"
+            >
+              <ProductImage :src="image.url" alt="" />
+              <i
+                v-if="index === 0"
+                class="pi pi-star-fill absolute bottom-1 left-1 text-[10px] text-amber-400 drop-shadow"
+              />
+            </button>
+          </div>
+        </section>
+
+        <!-- Ringkasan -->
+        <div class="animate-fade-up space-y-6 [animation-delay:80ms] lg:col-span-3">
+          <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div class="rounded-lg border border-surface-200 bg-white p-4">
+              <dt class="text-xs text-surface-500">Harga</dt>
+              <dd class="mt-1 font-display text-2xl font-bold text-surface-900">
+                {{ formatRupiah(product.price) }}
+              </dd>
+            </div>
+            <div class="rounded-lg border border-surface-200 bg-white p-4">
+              <dt class="text-xs text-surface-500">Stok</dt>
+              <dd class="mt-1 flex flex-wrap items-baseline gap-2">
+                <span class="font-display text-2xl font-bold text-surface-900 tabular-nums">
+                  {{ product.stock.toLocaleString('id-ID') }}
+                </span>
+                <span
+                  class="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                  :class="stockState.class"
+                >
+                  {{ stockState.label }}
+                </span>
+              </dd>
+            </div>
+            <div class="col-span-2 rounded-lg border border-surface-200 bg-white p-4 sm:col-span-1">
+              <dt class="text-xs text-surface-500">Nilai stok</dt>
+              <dd class="mt-1 font-display text-2xl font-bold text-surface-900">
+                {{ formatRupiah(product.price * product.stock) }}
+              </dd>
+            </div>
+          </dl>
+
+          <section class="rounded-xl border border-surface-200 bg-white p-5">
+            <h3 class="text-sm font-semibold text-surface-900">Deskripsi</h3>
+            <p
+              v-if="product.description"
+              class="mt-2 whitespace-pre-line break-words text-surface-700"
+            >
+              {{ product.description }}
+            </p>
+            <p v-else class="mt-2 text-sm text-surface-400">Belum ada deskripsi.</p>
+            <dl
+              class="mt-4 grid gap-x-6 gap-y-2 border-t border-surface-100 pt-4 text-sm sm:grid-cols-2"
+            >
+              <div>
+                <dt class="text-surface-500">Ditambahkan</dt>
+                <dd class="text-surface-800">{{ formatDateTime(product.created_at) }}</dd>
+              </div>
+              <div>
+                <dt class="text-surface-500">Terakhir diperbarui</dt>
+                <dd class="text-surface-800">{{ formatDateTime(product.updated_at) }}</dd>
+              </div>
+              <div>
+                <dt class="text-surface-500">Jumlah foto</dt>
+                <dd class="text-surface-800">{{ product.images.length }}</dd>
+              </div>
+              <div>
+                <dt class="text-surface-500">Slug</dt>
+                <dd class="break-all text-surface-800">{{ product.slug }}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+      </div>
+
+      <!-- Riwayat stok -->
+      <section
+        class="animate-fade-up space-y-3 rounded-xl border border-surface-200 bg-white p-5 [animation-delay:160ms] sm:p-6"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-display text-xl font-bold uppercase tracking-wide text-surface-900">
+            Riwayat Stok
+          </h2>
+          <Button
+            label="Ubah Stok"
+            icon="pi pi-sort-alt"
+            size="small"
+            text
+            @click="stockDialogOpen = true"
+          />
+        </div>
+        <StockHistory :product-id="product.id" :version="stockHistoryVersion" />
+      </section>
+    </template>
+
+    <StockAdjustDialog
+      :product="stockDialogOpen ? product : null"
+      @close="stockDialogOpen = false"
+      @saved="onStockSaved"
+    />
+  </div>
+</template>

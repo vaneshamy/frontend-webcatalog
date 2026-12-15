@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import Button from 'primevue/button'
+import Paginator, { type PageState } from 'primevue/paginator'
 import Skeleton from 'primevue/skeleton'
 
 import { getStockMovements } from '@/api/stock'
@@ -8,8 +8,8 @@ import { formatDateTime } from '@/lib/format'
 import type { PaginationMeta, StockMovement } from '@/types'
 
 /**
- * Riwayat stok satu produk (terbaru di atas). Muat ulang dengan mengganti `version`,
- * mis. setelah stok diubah lewat dialog.
+ * Riwayat stok satu produk (terbaru di atas), 10 baris per halaman. Mengganti `version`
+ * (mis. setelah stok diubah lewat dialog) memuat ulang ke halaman pertama.
  */
 const props = defineProps<{ productId: number; version: number }>()
 
@@ -18,18 +18,27 @@ const meta = ref<PaginationMeta | null>(null)
 const loading = ref(false)
 const failed = ref(false)
 
+let latestRequest = 0
+
 async function load(page = 1) {
+  const requestId = ++latestRequest
   loading.value = true
   failed.value = false
   try {
     const result = await getStockMovements(props.productId, page)
-    movements.value = page === 1 ? result.data : [...movements.value, ...result.data]
+    // Abaikan respons lama bila halaman sudah diganti lagi (klik cepat).
+    if (requestId !== latestRequest) return
+    movements.value = result.data
     meta.value = result.meta
   } catch {
-    failed.value = true
+    if (requestId === latestRequest) failed.value = true
   } finally {
-    loading.value = false
+    if (requestId === latestRequest) loading.value = false
   }
+}
+
+function onPage(event: PageState) {
+  load(event.page + 1)
 }
 
 watch(
@@ -60,7 +69,11 @@ const formatQuantity = (quantity: number) =>
     </p>
 
     <template v-else>
-      <ol class="divide-y divide-surface-100">
+      <ol
+        class="divide-y divide-surface-100 transition-opacity"
+        :class="{ 'opacity-50': loading }"
+        :aria-busy="loading"
+      >
         <li v-for="movement in movements" :key="movement.id" class="flex items-start gap-3 py-2.5">
           <span
             class="w-16 shrink-0 text-right font-display text-lg font-bold tabular-nums"
@@ -93,15 +106,15 @@ const formatQuantity = (quantity: number) =>
           </span>
         </li>
       </ol>
-      <Button
-        v-if="meta && meta.current_page < meta.last_page"
-        label="Muat lebih banyak"
-        size="small"
-        severity="secondary"
-        text
-        :loading="loading"
-        class="mt-2"
-        @click="load(meta.current_page + 1)"
+      <Paginator
+        v-if="meta && meta.last_page > 1"
+        :rows="meta.per_page"
+        :total-records="meta.total"
+        :first="(meta.current_page - 1) * meta.per_page"
+        template="PrevPageLink PageLinks NextPageLink CurrentPageReport"
+        current-page-report-template="{first}–{last} dari {totalRecords}"
+        class="mt-2 !bg-transparent !p-0"
+        @page="onPage"
       />
     </template>
   </div>

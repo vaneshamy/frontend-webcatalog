@@ -84,7 +84,8 @@ Buka **http://localhost:5173**.
 - **Perlu tindakan**: jumlah produk Published dengan stok habis, stok menipis (≤ 10), serta draft lebih dari 7 hari; tiap baris membuka daftar produk yang sudah terfilter. Ditambah **nilai stok katalog**.
 - **Notifikasi stok**: ikon lonceng di header admin dengan jumlah produk Published yang stoknya habis/menipis. Saat produk dipublikasikan atau disimpan dengan stok menipis/habis, muncul peringatan (toast).
 - Filter **kondisi** di daftar produk: stok habis, stok menipis, tanpa foto.
-- **Ubah Stok**: dialog barang masuk/keluar dengan alasan, catatan, dan pratinjau "stok lama → stok baru" (merah bila stok tidak cukup). Bisa dibuka dari menu titik tiga di daftar produk, notifikasi lonceng, dan halaman ubah produk. Saat mengubah produk, kolom stok hanya-baca; halaman itu juga menampilkan **riwayat stok** (siapa, kapan, alasan, stok sesudahnya).
+- **Ubah Stok**: dialog barang masuk/keluar dengan alasan, catatan, dan pratinjau "stok lama → stok baru" (merah bila stok tidak cukup). Bisa dibuka dari menu titik tiga di daftar produk, notifikasi lonceng, dan halaman ubah produk. Saat mengubah produk, kolom stok hanya-baca. **Riwayat stok** (siapa, kapan, alasan, stok sesudahnya) tampil 10 baris per halaman dengan pagination.
+- **Detail produk admin** (`/admin/products/:id`): galeri dengan cover, harga, stok beserta statusnya (aman/menipis/habis), nilai stok, deskripsi, tanggal dibuat/diubah, dan riwayat stok; tombol Ubah Produk, Ubah Stok, dan Lihat di katalog. Dibuka dari nama produk di daftar/dashboard, menu titik tiga, dan notifikasi stok (dialog Ubah Stok langsung terbuka).
 - **Kategori**: tambah, lihat, ubah, hapus dengan dialog konfirmasi. Kategori yang masih punya produk ditolak dengan pesan jelas.
 - **Produk**: daftar dengan pencarian, filter kategori & status, urutkan kolom (nama, harga, stok, tanggal ditambahkan), ubah status cepat langsung dari tabel, serta form tambah/ubah.
 - **Aksi massal**: centang beberapa produk lalu ubah statusnya sekaligus (mis. Publish semua) atau hapus sekaligus.
@@ -118,7 +119,7 @@ src/
     ├── HomeView    beranda pengunjung (preloader, kategori, produk terbaru)
     ├── catalog/    CatalogView, ProductDetailView
     ├── auth/       LoginView, ForgotPasswordView, ResetPasswordView
-    └── admin/      DashboardView, CategoriesView, ProductsView, ProductFormView
+    └── admin/      DashboardView, CategoriesView, ProductsView, ProductDetailView, ProductFormView
 ```
 
 ### Alur data

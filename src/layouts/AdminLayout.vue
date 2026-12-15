@@ -123,7 +123,7 @@ async function logout() {
                 <li v-for="item in stockAlerts.alerts.data" :key="item.id">
                   <RouterLink
                     :to="{
-                      name: 'admin-product-edit',
+                      name: 'admin-product-detail',
                       params: { id: item.id },
                       query: { 'ubah-stok': '1' },
                     }"

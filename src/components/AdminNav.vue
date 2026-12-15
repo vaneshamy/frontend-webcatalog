@@ -18,8 +18,13 @@ const items = [
     label: 'Produk',
     icon: 'pi pi-box',
     to: 'admin-products',
-    // Halaman tambah/ubah produk tetap menyorot menu Produk.
-    routes: ['admin-products', 'admin-product-create', 'admin-product-edit'],
+    // Halaman detail/tambah/ubah produk tetap menyorot menu Produk.
+    routes: [
+      'admin-products',
+      'admin-product-detail',
+      'admin-product-create',
+      'admin-product-edit',
+    ],
   },
 ]
 

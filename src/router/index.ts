@@ -108,6 +108,12 @@ const router = createRouter({
           meta: { title: 'Tambah Produk' },
         },
         {
+          path: 'products/:id(\\d+)',
+          name: 'admin-product-detail',
+          component: () => import('@/views/admin/ProductDetailView.vue'),
+          meta: { title: 'Detail Produk' },
+        },
+        {
           path: 'products/:id(\\d+)/edit',
           name: 'admin-product-edit',
           component: () => import('@/views/admin/ProductFormView.vue'),

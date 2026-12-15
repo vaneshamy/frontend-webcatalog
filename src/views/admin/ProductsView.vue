@@ -304,6 +304,11 @@ function openRowMenu(event: Event, product: Product) {
         ]
       : []),
     {
+      label: 'Lihat detail',
+      icon: 'pi pi-eye',
+      command: () => router.push({ name: 'admin-product-detail', params: { id: product.id } }),
+    },
+    {
       label: 'Ubah',
       icon: 'pi pi-pencil',
       command: () => router.push({ name: 'admin-product-edit', params: { id: product.id } }),
@@ -577,7 +582,7 @@ function askDelete(product: Product) {
               </span>
               <div class="min-w-0">
                 <RouterLink
-                  :to="{ name: 'admin-product-edit', params: { id: data.id } }"
+                  :to="{ name: 'admin-product-detail', params: { id: data.id } }"
                   class="font-medium text-surface-900 hover:text-primary"
                 >
                   {{ data.name }}

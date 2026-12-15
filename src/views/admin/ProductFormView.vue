@@ -212,8 +212,6 @@ async function init() {
         url: image.url,
       }))
       document.title = `Ubah ${product.name} · ${import.meta.env.VITE_APP_NAME}`
-      // Dibuka dari notifikasi stok (?ubah-stok=1) → langsung tampilkan dialog Ubah Stok.
-      stockDialogOpen.value = route.query['ubah-stok'] === '1'
     }
   } catch (err) {
     problem.value = isNotFound(err) ? 'not-found' : 'error'

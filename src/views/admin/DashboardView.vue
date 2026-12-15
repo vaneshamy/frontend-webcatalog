@@ -260,7 +260,7 @@ const today = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(new
           <Column header="Produk">
             <template #body="{ data }">
               <RouterLink
-                :to="{ name: 'admin-product-edit', params: { id: data.id } }"
+                :to="{ name: 'admin-product-detail', params: { id: data.id } }"
                 class="flex min-w-52 items-center gap-3 hover:text-primary"
               >
                 <span class="h-10 w-10 shrink-0 overflow-hidden rounded-lg">
