@@ -76,7 +76,9 @@ Buka **http://localhost:5173**.
   - **Lupa kata sandi** → link reset dikirim ke email → halaman **atur kata sandi baru**. Di lingkungan lokal link ada di `storage/logs/laravel.log` backend (lihat README backend).
 - **Dashboard**: total produk, jumlah per status, total kategori, dan produk terbaru. Kartu status langsung membuka daftar produk terfilter.
 - **Kategori**: tambah, lihat, ubah, hapus dengan dialog konfirmasi. Kategori yang masih punya produk ditolak dengan pesan jelas.
-- **Produk**: daftar dengan pencarian, filter kategori & status, ubah status cepat langsung dari tabel, serta form tambah/ubah.
+- **Produk**: daftar dengan pencarian, filter kategori & status, urutkan kolom (nama, harga, stok, tanggal ditambahkan), ubah status cepat langsung dari tabel, serta form tambah/ubah.
+- **Aksi massal**: centang beberapa produk lalu ubah statusnya sekaligus (mis. Publish semua) atau hapus sekaligus.
+- Tombol **Lihat di katalog** pada produk Published membuka halaman produk versi pengunjung di tab baru.
 - **Upload gambar dengan crop**: setelah memilih gambar (maks. 10 MB), admin memilih area lewat kotak crop berasio 4:3 (sama dengan gambar di katalog) dengan pegangan di sudut/sisi. Hasilnya dikirim sebagai JPEG maks. 1200 px.
 - Halaman `/admin/*` hanya bisa dibuka setelah login; tamu diarahkan ke `/login`.
 

@@ -113,10 +113,21 @@ export interface CatalogQuery {
   page?: number
 }
 
+export const PRODUCT_SORT_FIELDS = ['created_at', 'name', 'price', 'stock'] as const
+export type ProductSortField = (typeof PRODUCT_SORT_FIELDS)[number]
+export type SortDirection = 'asc' | 'desc'
+
 export interface AdminProductQuery {
   search?: string
   category_id?: number
   status?: ProductStatus
   page?: number
   per_page?: number
+  /** Tanpa `sort` backend mengurutkan dari yang terbaru. */
+  sort?: ProductSortField
+  direction?: SortDirection
+}
+
+export interface BulkActionResult {
+  message: string
 }

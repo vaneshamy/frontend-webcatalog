@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import Button from 'primevue/button'
 import Column from 'primevue/column'
-import DataTable, { type DataTablePageEvent } from 'primevue/datatable'
+import DataTable, { type DataTablePageEvent, type DataTableSortEvent } from 'primevue/datatable'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import InputText from 'primevue/inputtext'
@@ -12,14 +12,29 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 
 import { getCategories } from '@/api/categories'
-import { deleteProduct, getProducts, updateProductStatus } from '@/api/products'
+import { getFieldErrors } from '@/api/http'
+import {
+  bulkDeleteProducts,
+  bulkUpdateProductStatus,
+  deleteProduct,
+  getProducts,
+  updateProductStatus,
+} from '@/api/products'
 import EmptyState from '@/components/EmptyState.vue'
 import ProductImage from '@/components/ProductImage.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
-import { formatRupiah } from '@/lib/format'
+import { formatDateTime, formatRupiah } from '@/lib/format'
 import { STATUS_LABEL, STATUS_OPTIONS, isProductStatus } from '@/lib/status'
-import type { Category, PaginationMeta, Product, ProductStatus } from '@/types'
+import {
+  PRODUCT_SORT_FIELDS,
+  type Category,
+  type PaginationMeta,
+  type Product,
+  type ProductSortField,
+  type ProductStatus,
+  type SortDirection,
+} from '@/types'
 
 const PER_PAGE = 10
 
@@ -28,7 +43,13 @@ interface ProductFilters {
   categoryId: number | null
   status: ProductStatus | null
   page: number
+  /** null = urutan bawaan (terbaru). */
+  sort: ProductSortField | null
+  direction: SortDirection
 }
+
+const isSortField = (value: unknown): value is ProductSortField =>
+  typeof value === 'string' && (PRODUCT_SORT_FIELDS as readonly string[]).includes(value)
 
 const route = useRoute()
 const router = useRouter()
@@ -43,6 +64,8 @@ const filters = computed<ProductFilters>(() => {
     categoryId: Number.isInteger(categoryId) && categoryId > 0 ? categoryId : null,
     status: isProductStatus(route.query.status) ? route.query.status : null,
     page: Math.max(1, Math.floor(Number(route.query.page)) || 1),
+    sort: isSortField(route.query.sort) ? route.query.sort : null,
+    direction: route.query.direction === 'asc' ? 'asc' : 'desc',
   }
 })
 const hasFilter = computed(
@@ -59,6 +82,10 @@ function setFilters(patch: Partial<ProductFilters>, mode: 'push' | 'replace' = '
   if (next.categoryId) query.category_id = String(next.categoryId)
   if (next.status) query.status = next.status
   if (next.page > 1) query.page = String(next.page)
+  if (next.sort) {
+    query.sort = next.sort
+    query.direction = next.direction
+  }
   return router[mode]({ query })
 }
 
@@ -111,7 +138,7 @@ let latestRequest = 0
 
 async function load() {
   const requestId = ++latestRequest
-  const { search, categoryId, status, page } = filters.value
+  const { search, categoryId, status, page, sort, direction } = filters.value
   loading.value = true
   failed.value = false
   try {
@@ -121,6 +148,8 @@ async function load() {
       status: status ?? undefined,
       page,
       per_page: PER_PAGE,
+      sort: sort ?? undefined,
+      direction: sort ? direction : undefined,
     })
     if (requestId !== latestRequest) return
     // Halaman kosong karena item terakhirnya dihapus / link lama → pindah ke halaman terakhir.
@@ -130,6 +159,8 @@ async function load() {
     }
     products.value = result.data
     meta.value = result.meta
+    // Pilihan hanya berlaku untuk baris yang sedang tampil.
+    selected.value = []
   } catch {
     if (requestId === latestRequest) failed.value = true
   } finally {
@@ -148,6 +179,21 @@ watch(
 function onPage(event: DataTablePageEvent) {
   setFilters({ page: event.page + 1 }, 'push')
 }
+
+// ---- Urutan kolom (klik ke-3 kembali ke urutan terbaru) ----
+const sortOrder = computed(() => {
+  if (!filters.value.sort) return 0
+  return filters.value.direction === 'asc' ? 1 : -1
+})
+
+function onSort(event: DataTableSortEvent) {
+  const sort = isSortField(event.sortField) && event.sortOrder ? event.sortField : null
+  setFilters({ sort, direction: event.sortOrder === 1 ? 'asc' : 'desc', page: 1 })
+}
+
+/** URL halaman detail di katalog publik (dibuka di tab baru). */
+const catalogUrl = (product: Product) =>
+  router.resolve({ name: 'product-detail', params: { slug: product.slug } }).href
 
 // ---- Ubah status langsung dari tabel ----
 const statusSaving = ref<number | null>(null)
@@ -171,6 +217,52 @@ async function changeStatus(product: Product, status: ProductStatus) {
   } finally {
     statusSaving.value = null
   }
+}
+
+// ---- Aksi massal pada baris terpilih ----
+const selected = ref<Product[]>([])
+const bulkBusy = ref(false)
+const bulkStatus = ref<ProductStatus | null>(null)
+
+async function runBulk(action: () => Promise<{ message: string }>, summary: string) {
+  bulkBusy.value = true
+  try {
+    const result = await action()
+    toast.add({ severity: 'success', summary, detail: result.message, life: 3000 })
+    await load()
+  } catch (error) {
+    // 422 (mis. produk sudah dihapus admin lain) tidak di-toast interceptor → tampilkan di sini.
+    const fieldError = Object.values(getFieldErrors(error))[0]
+    if (fieldError) {
+      toast.add({
+        severity: 'error',
+        summary: 'Gagal memproses',
+        detail: fieldError,
+        life: 5000,
+      })
+    }
+  } finally {
+    bulkBusy.value = false
+    bulkStatus.value = null
+  }
+}
+
+function applyBulkStatus(status: ProductStatus | null) {
+  if (!status) return
+  const ids = selected.value.map((p) => p.id)
+  runBulk(() => bulkUpdateProductStatus(ids, status), 'Status diperbarui')
+}
+
+function askBulkDelete() {
+  const ids = selected.value.map((p) => p.id)
+  confirm.require({
+    header: `Hapus ${ids.length} produk?`,
+    message: `${ids.length} produk terpilih akan dihapus permanen beserta gambarnya.`,
+    icon: 'pi pi-exclamation-triangle',
+    rejectProps: { label: 'Batal', severity: 'secondary', outlined: true },
+    acceptProps: { label: 'Hapus semua', severity: 'danger' },
+    accept: () => runBulk(() => bulkDeleteProducts(ids), 'Produk dihapus'),
+  })
 }
 
 // ---- Hapus ----
@@ -256,17 +348,71 @@ function askDelete(product: Product) {
       v-else
       class="animate-fade-up overflow-hidden rounded-xl border border-surface-200 bg-white [animation-delay:80ms]"
     >
+      <Transition name="bulk">
+        <div
+          v-if="selected.length > 0"
+          class="flex flex-wrap items-center gap-3 border-b border-surface-200 bg-zinc-950 px-4 py-3 text-white"
+          role="region"
+          aria-label="Aksi untuk produk terpilih"
+        >
+          <span class="flex items-center gap-2 text-sm font-semibold">
+            <span
+              class="flex h-6 min-w-6 items-center justify-center rounded-full bg-primary-500 px-1.5 text-xs"
+            >
+              {{ selected.length }}
+            </span>
+            produk dipilih
+          </span>
+          <div class="ml-auto flex flex-wrap items-center gap-2">
+            <Select
+              v-model="bulkStatus"
+              :options="STATUS_OPTIONS"
+              option-label="label"
+              option-value="value"
+              placeholder="Ubah status…"
+              aria-label="Ubah status produk terpilih"
+              size="small"
+              class="w-44"
+              :loading="bulkBusy"
+              :disabled="bulkBusy"
+              @update:model-value="applyBulkStatus"
+            />
+            <Button
+              label="Hapus"
+              icon="pi pi-trash"
+              size="small"
+              severity="danger"
+              :disabled="bulkBusy"
+              @click="askBulkDelete"
+            />
+            <Button
+              label="Batal pilih"
+              size="small"
+              text
+              class="!text-zinc-300 hover:!bg-white/10"
+              :disabled="bulkBusy"
+              @click="selected = []"
+            />
+          </div>
+        </div>
+      </Transition>
+
       <DataTable
+        v-model:selection="selected"
         :value="products"
-        :loading="loading"
+        :loading="loading || bulkBusy"
         data-key="id"
         lazy
         paginator
         :rows="PER_PAGE"
         :total-records="meta?.total ?? 0"
         :first="((meta?.current_page ?? 1) - 1) * PER_PAGE"
+        :sort-field="filters.sort ?? undefined"
+        :sort-order="sortOrder"
+        removable-sort
         row-hover
         @page="onPage"
+        @sort="onSort"
       >
         <template #empty>
           <div class="flex flex-col items-center gap-3 py-8 text-center text-surface-500">
@@ -285,7 +431,8 @@ function askDelete(product: Product) {
           </div>
         </template>
 
-        <Column header="Produk">
+        <Column selection-mode="multiple" header-class="w-12" />
+        <Column header="Produk" field="name" sortable>
           <template #body="{ data }">
             <div class="flex min-w-56 items-center gap-3">
               <span class="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-surface-200">
@@ -303,15 +450,22 @@ function askDelete(product: Product) {
             </div>
           </template>
         </Column>
-        <Column header="Harga">
+        <Column header="Harga" field="price" sortable>
           <template #body="{ data }">
             <span class="whitespace-nowrap">{{ formatRupiah(data.price) }}</span>
           </template>
         </Column>
-        <Column header="Stok">
+        <Column header="Stok" field="stock" sortable>
           <template #body="{ data }">
             <span :class="data.stock === 0 ? 'font-medium text-red-600' : ''">
               {{ data.stock.toLocaleString('id-ID') }}
+            </span>
+          </template>
+        </Column>
+        <Column header="Ditambahkan" field="created_at" sortable>
+          <template #body="{ data }">
+            <span class="whitespace-nowrap text-sm text-surface-500">
+              {{ formatDateTime(data.created_at) }}
             </span>
           </template>
         </Column>
@@ -339,6 +493,19 @@ function askDelete(product: Product) {
           <template #body="{ data }">
             <div class="flex gap-1">
               <Button
+                v-if="data.status === 'published'"
+                v-tooltip.top="'Lihat di katalog'"
+                as="a"
+                :href="catalogUrl(data)"
+                target="_blank"
+                rel="noopener"
+                icon="pi pi-external-link"
+                text
+                rounded
+                severity="secondary"
+                :aria-label="`Lihat ${data.name} di katalog`"
+              />
+              <Button
                 v-tooltip.top="'Ubah'"
                 as="router-link"
                 :to="{ name: 'admin-product-edit', params: { id: data.id } }"
@@ -365,3 +532,17 @@ function askDelete(product: Product) {
     </div>
   </div>
 </template>
+
+<style scoped>
+.bulk-enter-active,
+.bulk-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+.bulk-enter-from,
+.bulk-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+</style>

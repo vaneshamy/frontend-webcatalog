@@ -1,6 +1,7 @@
 import { http } from './http'
 import type {
   AdminProductQuery,
+  BulkActionResult,
   Paginated,
   Product,
   ProductPayload,
@@ -38,6 +39,24 @@ export async function updateProductStatus(id: number, status: ProductStatus): Pr
 
 export async function deleteProduct(id: number): Promise<void> {
   await http.delete(`/admin/products/${id}`)
+}
+
+/** Ubah status beberapa produk sekaligus (maks. 100). */
+export async function bulkUpdateProductStatus(
+  ids: number[],
+  status: ProductStatus,
+): Promise<BulkActionResult> {
+  const { data } = await http.patch<BulkActionResult>('/admin/products/bulk-status', {
+    ids,
+    status,
+  })
+  return data
+}
+
+/** Hapus beberapa produk sekaligus beserta gambarnya (maks. 100). */
+export async function bulkDeleteProducts(ids: number[]): Promise<BulkActionResult> {
+  const { data } = await http.post<BulkActionResult>('/admin/products/bulk-delete', { ids })
+  return data
 }
 
 /** Produk selalu dikirim multipart agar gambar (opsional) ikut dalam request yang sama. */
