@@ -111,6 +111,23 @@ export const useCartStore = defineStore('cart', () => {
     items.value = items.value.filter((item) => !item.selected)
   }
 
+  /** Keluarkan barang yang dipesan (dicentang & ada stok) dari keranjang, lalu kembalikan datanya. */
+  function takeSelected(): CartItem[] {
+    const taken = selectedItems.value.map((item) => ({ ...item }))
+    const takenIds = new Set(taken.map((item) => item.productId))
+    items.value = items.value.filter((item) => !takenIds.has(item.productId))
+    return taken
+  }
+
+  /** Batalkan takeSelected: barang kembali ke keranjang (yang sudah ada lagi dilewati). */
+  function restore(restored: CartItem[]) {
+    const existingIds = new Set(items.value.map((item) => item.productId))
+    items.value = [
+      ...restored.filter((item) => !existingIds.has(item.productId)).map((item) => ({ ...item })),
+      ...items.value,
+    ]
+  }
+
   function setAllSelected(selected: boolean) {
     items.value.forEach((item) => (item.selected = selected && item.stock > 0))
   }
@@ -144,6 +161,8 @@ export const useCartStore = defineStore('cart', () => {
     setQuantity,
     remove,
     removeSelected,
+    takeSelected,
+    restore,
     setAllSelected,
     sync,
   }

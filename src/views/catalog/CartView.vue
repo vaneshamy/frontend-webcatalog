@@ -13,7 +13,7 @@ import ProductImage from '@/components/ProductImage.vue'
 import { whatsappUrl } from '@/lib/company'
 import { formatRupiah } from '@/lib/format'
 import { buildOrderMessage } from '@/lib/orderMessage'
-import { useCartStore } from '@/stores/cart'
+import { useCartStore, type CartItem } from '@/stores/cart'
 import type { Product } from '@/types'
 
 const cart = useCartStore()
@@ -75,8 +75,26 @@ const orderUrl = computed(() =>
   ),
 )
 
-function onOrder() {
+/**
+ * Barang yang sudah dikirim keluar dari keranjang agar tidak terkirim dua kali. Karena pembeli
+ * bisa saja batal di WhatsApp, daftar terakhir disimpan untuk "Kirim ulang" / "Kembalikan".
+ */
+const lastSent = ref<{ items: CartItem[]; url: string } | null>(null)
+
+function sendOrder(event: MouseEvent) {
+  if (cart.selectedItems.length === 0) return
+  // Buka sendiri sebelum keranjang berubah: href tombol ikut berubah setelah barang dikeluarkan.
+  event.preventDefault()
+  const url = orderUrl.value
+  window.open(url, '_blank', 'noopener')
   localStorage.setItem(NAME_STORAGE_KEY, customerName.value.trim())
+  lastSent.value = { items: cart.takeSelected(), url }
+}
+
+function restoreLastSent() {
+  if (!lastSent.value) return
+  cart.restore(lastSent.value.items)
+  lastSent.value = null
 }
 </script>
 
@@ -98,8 +116,59 @@ function onOrder() {
       </RouterLink>
     </div>
 
+    <!-- Konfirmasi setelah daftar dikirim -->
+    <div
+      v-if="lastSent"
+      class="flex animate-fade-up flex-col gap-4 rounded-xl border border-green-200 bg-green-50 p-5 sm:flex-row sm:items-center"
+      role="status"
+    >
+      <i class="pi pi-whatsapp text-3xl text-green-600" />
+      <div class="flex-1">
+        <p class="font-semibold text-green-900">Daftar belanja dikirim ke WhatsApp</p>
+        <p class="text-sm text-green-800">
+          {{ lastSent.items.length }} produk dikeluarkan dari keranjang. Tim KENCANA akan
+          mengonfirmasi ketersediaan dan ongkos kirim lewat chat.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <Button
+          as="a"
+          :href="lastSent.url"
+          target="_blank"
+          rel="noopener"
+          label="Kirim ulang"
+          icon="pi pi-refresh"
+          size="small"
+          severity="success"
+          variant="outlined"
+        />
+        <Button
+          label="Kembalikan ke keranjang"
+          icon="pi pi-undo"
+          size="small"
+          severity="secondary"
+          text
+          @click="restoreLastSent"
+        />
+      </div>
+    </div>
+
     <EmptyState
-      v-if="cart.items.length === 0"
+      v-if="cart.items.length === 0 && lastSent"
+      icon="pi pi-check-circle"
+      title="Keranjang kosong"
+      description="Semua barang sudah dikirim. Ada yang ingin ditambahkan?"
+    >
+      <Button
+        as="router-link"
+        :to="{ name: 'catalog' }"
+        label="Lihat katalog"
+        icon="pi pi-th-large"
+      />
+    </EmptyState>
+
+    <EmptyState
+      v-else-if="cart.items.length === 0"
       icon="pi pi-shopping-cart"
       title="Keranjang masih kosong"
       description="Tambahkan produk dari katalog, lalu pesan semuanya sekaligus lewat WhatsApp."
@@ -256,7 +325,7 @@ function onOrder() {
           class="btn-shine btn-neon w-full"
           :disabled="cart.selectedItems.length === 0"
           :aria-disabled="cart.selectedItems.length === 0"
-          @click="onOrder"
+          @click="sendOrder"
         />
         <p class="text-xs leading-relaxed text-surface-500">
           Daftar produk yang dicentang akan terkirim ke Halo KENCANA. Belum termasuk ongkos kirim;
