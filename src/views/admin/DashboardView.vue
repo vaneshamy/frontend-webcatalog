@@ -70,15 +70,6 @@ const attentionItems = computed<AttentionItem[]>(() => {
       to: { name: 'admin-products', query: { status: 'published', stock: 'low' } },
     },
     {
-      key: 'image',
-      count: attention.without_image,
-      label: 'Published tanpa foto',
-      hint: 'Kartu katalog tampil kosong tanpa gambar produk.',
-      icon: 'pi pi-image',
-      tone: 'bg-sky-50 text-sky-600',
-      to: { name: 'admin-products', query: { status: 'published', image: 'none' } },
-    },
-    {
       key: 'draft',
       count: attention.stale_drafts,
       label: `Draft lebih dari ${stale_draft_days} hari`,

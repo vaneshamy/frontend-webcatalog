@@ -79,7 +79,6 @@ export interface DashboardSummary {
   attention: {
     out_of_stock: number
     low_stock: number
-    without_image: number
     stale_drafts: number
   }
   low_stock_threshold: number
