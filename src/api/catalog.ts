@@ -1,6 +1,9 @@
 import { http } from './http'
 import type { CatalogQuery, Category, Paginated, Product, Wrapped } from '@/types'
 
+/** Unduhan katalog PDF berbentuk buku (semua produk published), dibuka sebagai link biasa. */
+export const CATALOG_PDF_URL = `${import.meta.env.VITE_API_URL}/catalog/pdf`
+
 /** Katalog publik: backend hanya mengembalikan produk berstatus published. */
 export async function getCatalogProducts(query: CatalogQuery = {}): Promise<Paginated<Product>> {
   const { data } = await http.get<Paginated<Product>>('/catalog/products', { params: query })

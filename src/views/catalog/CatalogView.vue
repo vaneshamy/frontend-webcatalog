@@ -9,7 +9,7 @@ import Paginator, { type PageState } from 'primevue/paginator'
 import Select from 'primevue/select'
 import Skeleton from 'primevue/skeleton'
 
-import { getCatalogCategories, getCatalogProducts } from '@/api/catalog'
+import { CATALOG_PDF_URL, getCatalogCategories, getCatalogProducts } from '@/api/catalog'
 import EmptyState from '@/components/EmptyState.vue'
 import ProductCard from '@/components/ProductCard.vue'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
@@ -140,6 +140,12 @@ function resetFilters() {
           </template>
           <template v-else>Baja ringan dan perlengkapan atap Kencana</template>
         </p>
+        <a
+          :href="CATALOG_PDF_URL"
+          class="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-primary-600 transition-colors hover:text-primary-700"
+        >
+          <i class="pi pi-file-pdf" /> Unduh katalog PDF
+        </a>
       </div>
       <div class="flex flex-col gap-2 sm:flex-row">
         <IconField class="sm:w-72">

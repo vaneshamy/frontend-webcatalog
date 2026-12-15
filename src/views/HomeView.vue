@@ -8,7 +8,8 @@ import AccordionPanel from 'primevue/accordionpanel'
 import Button from 'primevue/button'
 import Skeleton from 'primevue/skeleton'
 
-import { getCatalogCategories, getCatalogProducts } from '@/api/catalog'
+import { CATALOG_PDF_URL, getCatalogCategories, getCatalogProducts } from '@/api/catalog'
+import CatalogBook from '@/components/CatalogBook.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ProductCard from '@/components/ProductCard.vue'
 import RoofTruss from '@/components/RoofTruss.vue'
@@ -430,6 +431,54 @@ const vReveal: Directive<HTMLElement> = {
             class="btn-shine btn-neon"
           />
         </div>
+      </div>
+    </section>
+
+    <!-- ---- Katalog PDF (buku) ---- -->
+    <section id="katalog-pdf" class="scroll-mt-20 overflow-hidden bg-zinc-950 text-white">
+      <div
+        class="mx-auto grid max-w-7xl items-center gap-14 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_auto] lg:py-24"
+      >
+        <div v-reveal>
+          <p class="text-xs font-semibold uppercase tracking-[0.3em] text-primary-400">
+            Katalog {{ new Date().getFullYear() }}
+          </p>
+          <h2 class="mt-3 font-display text-5xl font-bold uppercase leading-[0.95]">
+            Semua produk,
+            <span class="block text-primary-500">dalam satu buku</span>
+          </h2>
+          <p class="mt-6 max-w-md leading-relaxed text-zinc-400">
+            Unduh katalog PDF berisi seluruh produk beserta harganya, tersusun per kategori. Mudah
+            dibagikan ke tukang, mandor, atau rekan proyek lewat WhatsApp.
+          </p>
+          <dl class="mt-8 flex gap-10">
+            <div class="flex flex-col-reverse">
+              <dt class="text-sm text-zinc-500">Produk</dt>
+              <dd class="font-display text-4xl font-bold">{{ shownProducts }}</dd>
+            </div>
+            <div class="flex flex-col-reverse">
+              <dt class="text-sm text-zinc-500">Kategori</dt>
+              <dd class="font-display text-4xl font-bold">{{ shownCategories }}</dd>
+            </div>
+          </dl>
+          <div class="mt-10 flex flex-wrap items-center gap-6">
+            <Button
+              as="a"
+              :href="CATALOG_PDF_URL"
+              label="Unduh Katalog PDF"
+              icon="pi pi-download"
+              class="btn-shine btn-neon"
+            />
+            <RouterLink
+              :to="{ name: 'catalog' }"
+              class="text-sm font-semibold text-zinc-300 transition-colors hover:text-white"
+            >
+              Lihat katalog online <i class="pi pi-arrow-right ml-1 text-xs" />
+            </RouterLink>
+          </div>
+        </div>
+
+        <CatalogBook class="mx-auto" :categories="categories" />
       </div>
     </section>
 

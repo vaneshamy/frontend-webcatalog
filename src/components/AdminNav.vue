@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
 
+import { CATALOG_PDF_URL } from '@/api/catalog'
 import BrandMark from '@/components/BrandMark.vue'
 
 const route = useRoute()
@@ -85,6 +86,13 @@ const isActive = (routes: string[]) => routes.includes(String(route.name))
       >
         <i class="pi pi-external-link" />
         Lihat Katalog
+      </a>
+      <a
+        :href="CATALOG_PDF_URL"
+        class="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-all duration-200 hover:translate-x-1 hover:bg-white/[0.04] hover:text-primary-400"
+      >
+        <i class="pi pi-file-pdf" />
+        Unduh Katalog PDF
       </a>
     </div>
   </div>
