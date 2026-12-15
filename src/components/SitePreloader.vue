@@ -9,7 +9,11 @@ import RoofTruss from '@/components/RoofTruss.vue'
  * memilih "kurangi animasi".
  */
 const STORAGE_KEY = 'kencana:intro-shown'
-const DURATION_MS = 2600
+/**
+ * Urutan: rangka tergambar (0–1,5 dtk) → logo muncul (1,2 dtk) → tahan sebentar → tutup.
+ * Bar progres terisi sepanjang durasi ini, jadi penuh tepat saat layar ditutup.
+ */
+const DURATION_MS = 2400
 
 function shouldShow(): boolean {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
@@ -70,9 +74,9 @@ onUnmounted(() => {
       role="status"
       aria-label="Memuat halaman"
     >
-      <RoofTruss class="w-full max-w-sm" />
+      <RoofTruss intro class="w-full max-w-sm" />
 
-      <div class="mt-6 animate-fade-up text-center [animation-delay:900ms]">
+      <div class="mt-6 animate-fade-up text-center [animation-delay:1200ms]">
         <span
           class="preloader-logo block font-display text-5xl font-bold tracking-[0.25em] text-primary-500"
         >
@@ -83,13 +87,15 @@ onUnmounted(() => {
         </span>
       </div>
 
-      <div class="mt-10 h-px w-56 overflow-hidden bg-zinc-800">
+      <div
+        class="mt-10 h-px w-56 animate-fade-in overflow-hidden bg-zinc-800 [animation-delay:200ms]"
+      >
         <div class="preloader-bar h-full bg-primary-500" />
       </div>
 
       <button
         type="button"
-        class="absolute bottom-8 text-xs font-semibold uppercase tracking-[0.3em] text-zinc-500 transition-colors hover:text-zinc-200"
+        class="absolute bottom-8 animate-fade-in text-xs font-semibold [animation-delay:600ms] uppercase tracking-[0.3em] text-zinc-500 transition-colors hover:text-zinc-200"
         @click="close"
       >
         Lewati
@@ -100,11 +106,12 @@ onUnmounted(() => {
 
 <style scoped>
 .preloader-logo {
-  animation: logo-glow 2s ease-in-out 1.2s infinite;
+  /* Satu kali menyala setelah logo muncul, bukan berulang. */
+  animation: logo-glow 1s ease-in-out 1.5s both;
 }
 .preloader-bar {
   box-shadow: 0 0 10px var(--p-primary-500);
-  animation: progress 2.3s cubic-bezier(0.65, 0, 0.35, 1) both;
+  animation: progress 2.2s cubic-bezier(0.45, 0, 0.25, 1) both;
 }
 
 @keyframes logo-glow {
@@ -126,12 +133,9 @@ onUnmounted(() => {
 }
 
 .preloader-leave-active {
-  transition:
-    opacity 0.7s ease,
-    transform 0.7s ease;
+  transition: opacity 0.5s ease;
 }
 .preloader-leave-to {
   opacity: 0;
-  transform: scale(1.03);
 }
 </style>
