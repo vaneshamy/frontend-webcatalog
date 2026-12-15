@@ -128,13 +128,41 @@ function resetFilters() {
 
 <template>
   <section class="space-y-6">
-    <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-      <div>
-        <h1 class="text-3xl font-bold text-surface-900">Katalog Produk</h1>
-        <p class="mt-1 text-surface-500">Baja ringan dan perlengkapan atap dari Kencana.</p>
+    <!-- Hero -->
+    <div
+      class="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-primary-700 via-primary-600 to-primary-500 bg-[length:200%_200%] px-6 py-10 text-white shadow-xl shadow-primary-500/20 animate-gradient sm:px-10 sm:py-14"
+    >
+      <!-- Ornamen latar -->
+      <div
+        class="pointer-events-none absolute -right-16 -top-20 -z-10 h-72 w-72 rounded-full bg-white/10 blur-2xl animate-float"
+      />
+      <div
+        class="pointer-events-none absolute -bottom-24 left-1/3 -z-10 h-64 w-64 rounded-full bg-primary-300/30 blur-3xl animate-float [animation-delay:-4s]"
+      />
+      <div
+        class="pointer-events-none absolute inset-0 -z-10 opacity-10 [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:32px_32px]"
+      />
+
+      <div class="max-w-2xl">
+        <span
+          class="inline-flex animate-fade-up items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-widest backdrop-blur"
+        >
+          <i class="pi pi-shield text-xs" /> Ahlinya Baja Ringan
+        </span>
+        <h1
+          class="mt-4 animate-fade-up text-3xl font-extrabold leading-tight [animation-delay:80ms] sm:text-5xl"
+        >
+          Katalog Produk Kencana
+        </h1>
+        <p class="mt-3 animate-fade-up text-primary-50 [animation-delay:160ms] sm:text-lg">
+          Baja ringan dan perlengkapan atap berkualitas untuk setiap kebutuhan konstruksi Anda.
+        </p>
       </div>
-      <div class="flex flex-col gap-3 sm:flex-row">
-        <IconField class="sm:w-72">
+
+      <div
+        class="mt-8 flex animate-fade-up flex-col gap-3 rounded-2xl bg-white/95 p-3 shadow-lg [animation-delay:240ms] sm:flex-row lg:max-w-3xl"
+      >
+        <IconField class="flex-1">
           <InputIcon class="pi pi-search" />
           <InputText
             v-model="searchInput"
@@ -167,7 +195,7 @@ function resetFilters() {
       <div
         v-for="n in 8"
         :key="n"
-        class="overflow-hidden rounded-xl border border-surface-200 bg-white"
+        class="overflow-hidden rounded-2xl border border-surface-200 bg-white"
       >
         <div class="aspect-[4/3]">
           <Skeleton width="100%" height="100%" border-radius="0" />
@@ -221,7 +249,13 @@ function resetFilters() {
           Menampilkan {{ meta.from }}–{{ meta.to }} dari {{ meta.total }} produk
         </p>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          <ProductCard v-for="product in products" :key="product.id" :product="product" />
+          <ProductCard
+            v-for="(product, index) in products"
+            :key="product.id"
+            :product="product"
+            class="stagger animate-fade-up"
+            :style="{ '--i': index }"
+          />
         </div>
         <Paginator
           v-if="meta && meta.last_page > 1"

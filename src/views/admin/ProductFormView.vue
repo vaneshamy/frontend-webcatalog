@@ -238,7 +238,7 @@ function clearError(field: Field) {
 
     <form v-else class="grid gap-6 lg:grid-cols-3" novalidate @submit.prevent="submit">
       <!-- Informasi utama -->
-      <section class="space-y-5 rounded-xl border border-surface-200 bg-white p-5 sm:p-6 lg:col-span-2">
+      <section class="animate-fade-up space-y-5 rounded-2xl border border-surface-200 bg-white p-5 sm:p-6 lg:col-span-2">
         <h2 class="font-semibold text-surface-900">Informasi Produk</h2>
 
         <div class="space-y-1.5">

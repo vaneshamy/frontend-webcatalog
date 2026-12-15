@@ -35,7 +35,10 @@ onMounted(load)
 <template>
   <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="text-surface-500">Ringkasan data produk dan kategori.</p>
+      <div class="animate-fade-up">
+        <p class="text-xl font-semibold text-surface-900">Selamat datang kembali</p>
+        <p class="text-surface-500">Ringkasan data produk dan kategori.</p>
+      </div>
       <Button
         as="router-link"
         :to="{ name: 'admin-product-create' }"
@@ -64,6 +67,8 @@ onMounted(load)
     <template v-else>
       <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
         <StatCard
+          class="stagger animate-fade-up"
+          :style="{ '--i': 0 }"
           label="Total Produk"
           :value="summary.total_products"
           icon="pi pi-box"
@@ -71,6 +76,8 @@ onMounted(load)
           :to="{ name: 'admin-products' }"
         />
         <StatCard
+          class="stagger animate-fade-up"
+          :style="{ '--i': 1 }"
           label="Published"
           :value="summary.status_counts.published"
           icon="pi pi-eye"
@@ -78,6 +85,8 @@ onMounted(load)
           :to="{ name: 'admin-products', query: { status: 'published' } }"
         />
         <StatCard
+          class="stagger animate-fade-up"
+          :style="{ '--i': 2 }"
           label="Draft"
           :value="summary.status_counts.draft"
           icon="pi pi-pencil"
@@ -85,6 +94,8 @@ onMounted(load)
           :to="{ name: 'admin-products', query: { status: 'draft' } }"
         />
         <StatCard
+          class="stagger animate-fade-up"
+          :style="{ '--i': 3 }"
           label="Archived"
           :value="summary.status_counts.archived"
           icon="pi pi-inbox"
@@ -92,6 +103,8 @@ onMounted(load)
           :to="{ name: 'admin-products', query: { status: 'archived' } }"
         />
         <StatCard
+          class="stagger animate-fade-up"
+          :style="{ '--i': 4 }"
           label="Total Kategori"
           :value="summary.total_categories"
           icon="pi pi-tags"
@@ -100,9 +113,13 @@ onMounted(load)
         />
       </div>
 
-      <section class="rounded-xl border border-surface-200 bg-white">
+      <section
+        class="animate-fade-up overflow-hidden rounded-2xl border border-surface-200 bg-white [animation-delay:320ms]"
+      >
         <div class="flex items-center justify-between border-b border-surface-200 px-5 py-4">
-          <h2 class="font-semibold text-surface-900">Produk Terbaru</h2>
+          <h2 class="flex items-center gap-2 font-semibold text-surface-900">
+            <i class="pi pi-clock text-primary" /> Produk Terbaru
+          </h2>
           <RouterLink
             :to="{ name: 'admin-products' }"
             class="text-sm font-medium text-primary hover:underline"

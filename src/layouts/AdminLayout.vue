@@ -65,11 +65,19 @@ async function logout() {
           aria-label="Buka menu"
           @click="drawerOpen = true"
         />
-        <h1 class="truncate text-lg font-semibold text-surface-900">{{ route.meta.title }}</h1>
+        <Transition name="page" mode="out-in">
+          <h1 :key="String(route.meta.title)" class="truncate text-lg font-semibold text-surface-900">
+            {{ route.meta.title }}
+          </h1>
+        </Transition>
 
         <div class="ml-auto flex items-center gap-3">
           <span class="hidden items-center gap-2 text-sm text-surface-600 sm:flex">
-            <i class="pi pi-user" />
+            <span
+              class="flex h-8 w-8 items-center justify-center rounded-full bg-primary-100 font-semibold text-primary-700"
+            >
+              {{ (auth.user?.name ?? 'Admin').charAt(0).toUpperCase() }}
+            </span>
             {{ auth.user?.name ?? 'Admin' }}
           </span>
           <Button
@@ -85,7 +93,11 @@ async function logout() {
       </header>
 
       <main class="flex-1 p-4 sm:p-6">
-        <RouterView />
+        <RouterView v-slot="{ Component, route: current }">
+          <Transition name="page" mode="out-in">
+            <component :is="Component" :key="current.name" />
+          </Transition>
+        </RouterView>
       </main>
     </div>
   </div>

@@ -50,9 +50,9 @@ function retry() {
   <section class="space-y-6">
     <RouterLink
       :to="{ name: 'catalog' }"
-      class="inline-flex items-center gap-2 text-sm font-medium text-surface-600 hover:text-primary"
+      class="group inline-flex items-center gap-2 text-sm font-medium text-surface-600 transition-colors hover:text-primary"
     >
-      <i class="pi pi-arrow-left text-xs" />
+      <i class="pi pi-arrow-left text-xs transition-transform duration-200 group-hover:-translate-x-1" />
       Kembali ke katalog
     </RouterLink>
 
@@ -87,12 +87,16 @@ function retry() {
     </EmptyState>
 
     <article v-else class="grid gap-8 md:grid-cols-2">
-      <div class="aspect-square overflow-hidden rounded-2xl border border-surface-200 bg-white">
-        <ProductImage :src="product.image_url" :alt="product.name" />
+      <div
+        class="group aspect-square animate-scale-in overflow-hidden rounded-3xl border border-surface-200 bg-white shadow-lg shadow-surface-200/60"
+      >
+        <div class="h-full w-full transition-transform duration-700 ease-out group-hover:scale-105">
+          <ProductImage :src="product.image_url" :alt="product.name" />
+        </div>
       </div>
 
       <div class="flex flex-col gap-5">
-        <div class="space-y-3">
+        <div class="animate-fade-up space-y-3 [animation-delay:100ms]">
           <RouterLink :to="{ name: 'catalog', query: { category: product.category.slug } }">
             <Tag :value="product.category.name" severity="secondary" />
           </RouterLink>
@@ -100,7 +104,9 @@ function retry() {
           <p class="text-3xl font-bold text-primary">{{ formatRupiah(product.price) }}</p>
         </div>
 
-        <div class="flex items-center gap-2 text-sm">
+        <div
+          class="flex w-fit animate-fade-up items-center gap-2 rounded-full bg-surface-100 px-3 py-1.5 text-sm [animation-delay:200ms]"
+        >
           <template v-if="product.stock > 0">
             <i class="pi pi-check-circle text-green-600" />
             <span class="text-surface-700">
@@ -113,7 +119,7 @@ function retry() {
           </template>
         </div>
 
-        <div class="border-t border-surface-200 pt-5">
+        <div class="animate-fade-up border-t border-surface-200 pt-5 [animation-delay:300ms]">
           <h2 class="mb-2 font-semibold text-surface-900">Deskripsi</h2>
           <p v-if="product.description" class="whitespace-pre-line leading-relaxed text-surface-600">
             {{ product.description }}

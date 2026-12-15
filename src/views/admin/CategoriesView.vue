@@ -163,7 +163,7 @@ function askDelete(category: Category) {
       <Button label="Coba lagi" icon="pi pi-refresh" :loading="loading" @click="load" />
     </EmptyState>
 
-    <div v-else class="overflow-hidden rounded-xl border border-surface-200 bg-white">
+    <div v-else class="animate-fade-up overflow-hidden rounded-2xl border border-surface-200 bg-white [animation-delay:80ms]">
       <DataTable :value="filtered" :loading="loading" data-key="id" row-hover>
         <template #empty>
           <div class="py-8 text-center text-surface-500">
