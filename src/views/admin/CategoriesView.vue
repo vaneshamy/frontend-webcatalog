@@ -151,7 +151,12 @@ function askDelete(category: Category) {
           fluid
         />
       </IconField>
-      <Button label="Tambah Kategori" icon="pi pi-plus" @click="openCreate" />
+      <Button
+        label="Tambah Kategori"
+        icon="pi pi-plus"
+        class="btn-shine btn-neon"
+        @click="openCreate"
+      />
     </div>
 
     <EmptyState
@@ -163,7 +168,10 @@ function askDelete(category: Category) {
       <Button label="Coba lagi" icon="pi pi-refresh" :loading="loading" @click="load" />
     </EmptyState>
 
-    <div v-else class="animate-fade-up overflow-hidden rounded-2xl border border-surface-200 bg-white [animation-delay:80ms]">
+    <div
+      v-else
+      class="animate-fade-up overflow-hidden rounded-xl border border-surface-200 bg-white [animation-delay:80ms]"
+    >
       <DataTable :value="filtered" :loading="loading" data-key="id" row-hover>
         <template #empty>
           <div class="py-8 text-center text-surface-500">
@@ -270,7 +278,13 @@ function askDelete(category: Category) {
           :disabled="saving"
           @click="dialogOpen = false"
         />
-        <Button type="submit" form="category-form" label="Simpan" icon="pi pi-check" :loading="saving" />
+        <Button
+          type="submit"
+          form="category-form"
+          label="Simpan"
+          icon="pi pi-check"
+          :loading="saving"
+        />
       </template>
     </Dialog>
   </div>

@@ -12,6 +12,7 @@ import Skeleton from 'primevue/skeleton'
 import { getCatalogCategories, getCatalogProducts } from '@/api/catalog'
 import EmptyState from '@/components/EmptyState.vue'
 import ProductCard from '@/components/ProductCard.vue'
+import RoofTruss from '@/components/RoofTruss.vue'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import type { Category, PaginationMeta, Product } from '@/types'
 
@@ -128,39 +129,25 @@ function resetFilters() {
 
 <template>
   <section class="space-y-6">
-    <!-- Hero -->
-    <div
-      class="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-primary-700 via-primary-600 to-primary-500 bg-[length:200%_200%] px-6 py-10 text-white shadow-xl shadow-primary-500/20 animate-gradient sm:px-10 sm:py-14"
-    >
-      <!-- Ornamen latar -->
-      <div
-        class="pointer-events-none absolute -right-16 -top-20 -z-10 h-72 w-72 rounded-full bg-white/10 blur-2xl animate-float"
-      />
-      <div
-        class="pointer-events-none absolute -bottom-24 left-1/3 -z-10 h-64 w-64 rounded-full bg-primary-300/30 blur-3xl animate-float [animation-delay:-4s]"
-      />
-      <div
-        class="pointer-events-none absolute inset-0 -z-10 opacity-10 [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:32px_32px]"
-      />
-
-      <div class="max-w-2xl">
-        <span
-          class="inline-flex animate-fade-up items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-widest backdrop-blur"
-        >
-          <i class="pi pi-shield text-xs" /> Ahlinya Baja Ringan
-        </span>
-        <h1
-          class="mt-4 animate-fade-up text-3xl font-extrabold leading-tight [animation-delay:80ms] sm:text-5xl"
-        >
-          Katalog Produk Kencana
-        </h1>
-        <p class="mt-3 animate-fade-up text-primary-50 [animation-delay:160ms] sm:text-lg">
-          Baja ringan dan perlengkapan atap berkualitas untuk setiap kebutuhan konstruksi Anda.
-        </p>
+    <!-- Hero: panel gelap dengan gambar rangka, senada dengan halaman login -->
+    <div class="overflow-hidden rounded-xl bg-zinc-950 text-white">
+      <div class="grid items-center gap-8 px-6 pt-10 sm:px-10 lg:grid-cols-[1fr_1.1fr] lg:pt-12">
+        <div class="pb-2 lg:pb-12">
+          <span class="block h-1 w-10 animate-fade-in bg-primary-500" />
+          <h1
+            class="mt-5 animate-fade-up font-display text-5xl font-bold uppercase leading-[0.95] sm:text-6xl"
+          >
+            Katalog<br />Produk
+          </h1>
+          <p class="mt-4 max-w-md animate-fade-up text-zinc-400 [animation-delay:100ms]">
+            Baja ringan dan perlengkapan atap dari Kencana untuk setiap kebutuhan konstruksi.
+          </p>
+        </div>
+        <RoofTruss class="hidden w-full max-w-xl justify-self-end lg:block" />
       </div>
 
       <div
-        class="mt-8 flex animate-fade-up flex-col gap-3 rounded-2xl bg-white/95 p-3 shadow-lg [animation-delay:240ms] sm:flex-row lg:max-w-3xl"
+        class="flex animate-fade-up flex-col gap-3 border-t border-white/10 bg-zinc-900 p-4 [animation-delay:200ms] sm:flex-row sm:px-10"
       >
         <IconField class="flex-1">
           <InputIcon class="pi pi-search" />
@@ -180,7 +167,7 @@ function resetFilters() {
           placeholder="Semua kategori"
           aria-label="Filter kategori"
           show-clear
-          class="sm:w-60"
+          class="sm:w-64"
         />
       </div>
     </div>
@@ -195,7 +182,7 @@ function resetFilters() {
       <div
         v-for="n in 8"
         :key="n"
-        class="overflow-hidden rounded-2xl border border-surface-200 bg-white"
+        class="overflow-hidden rounded-lg border border-surface-200 bg-white"
       >
         <div class="aspect-[4/3]">
           <Skeleton width="100%" height="100%" border-radius="0" />
@@ -245,9 +232,15 @@ function resetFilters() {
       />
 
       <template v-else>
-        <p v-if="meta" class="text-sm text-surface-500">
-          Menampilkan {{ meta.from }}–{{ meta.to }} dari {{ meta.total }} produk
-        </p>
+        <div
+          v-if="meta"
+          class="flex items-end justify-between gap-4 border-b border-surface-200 pb-3"
+        >
+          <h2 class="font-display text-2xl font-bold uppercase text-surface-900">Semua Produk</h2>
+          <p class="text-sm text-surface-500">
+            {{ meta.from }}–{{ meta.to }} dari {{ meta.total }} produk
+          </p>
+        </div>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <ProductCard
             v-for="(product, index) in products"

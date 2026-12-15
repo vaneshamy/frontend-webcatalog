@@ -21,26 +21,28 @@ const displayValue = useCountUp(toRef(props, 'value'))
   <component
     :is="to ? 'RouterLink' : 'div'"
     :to="to"
-    class="group relative flex flex-col items-start gap-3 overflow-hidden rounded-2xl border border-surface-200 bg-white p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5"
-    :class="{
-      'transition-all duration-300 hover:-translate-y-1 hover:border-primary-200 hover:shadow-lg': to,
-    }"
+    class="group relative flex flex-col gap-4 overflow-hidden rounded-lg border border-surface-200 bg-white p-4 sm:p-5"
+    :class="{ 'transition-all duration-300 hover:-translate-y-1 hover:shadow-lg': to }"
   >
-    <span
-      class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6 sm:h-12 sm:w-12"
-      :class="tone"
-    >
-      <i :class="icon" class="text-lg sm:text-xl" />
-    </span>
-    <div class="min-w-0">
-      <p class="truncate text-sm text-surface-500">{{ label }}</p>
-      <p class="text-2xl font-bold tabular-nums text-surface-900">
-        {{ displayValue.toLocaleString('id-ID') }}
+    <div class="flex items-start justify-between gap-2">
+      <p class="text-[11px] font-semibold uppercase tracking-[0.15em] text-surface-500">
+        {{ label }}
       </p>
+      <span
+        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md transition-transform duration-300 group-hover:scale-110"
+        :class="tone"
+      >
+        <i :class="icon" />
+      </span>
     </div>
-    <i
+    <p class="font-display text-4xl font-bold leading-none tabular-nums text-surface-900">
+      {{ displayValue.toLocaleString('id-ID') }}
+    </p>
+
+    <!-- Garis merah yang memanjang saat disorot -->
+    <span
       v-if="to"
-      class="pi pi-arrow-right absolute right-4 top-4 text-xs text-surface-300 transition-all duration-300 group-hover:translate-x-1 group-hover:text-primary"
+      class="absolute bottom-0 left-0 h-0.5 w-0 bg-primary-500 transition-all duration-500 ease-out group-hover:w-full"
     />
   </component>
 </template>

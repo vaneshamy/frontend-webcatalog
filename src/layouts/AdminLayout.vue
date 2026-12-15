@@ -38,23 +38,25 @@ async function logout() {
 
 <template>
   <div class="min-h-screen bg-surface-50 lg:pl-64">
-    <aside
-      class="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-surface-200 bg-white lg:block"
-    >
+    <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">
       <AdminNav />
     </aside>
 
     <Drawer
       v-model:visible="drawerOpen"
       class="!w-64"
-      :pt="{ header: { class: '!hidden' }, content: { class: '!p-0' } }"
+      :pt="{
+        root: { class: '!border-0' },
+        header: { class: '!hidden' },
+        content: { class: '!p-0' },
+      }"
     >
       <AdminNav />
     </Drawer>
 
     <div class="flex min-h-screen flex-col">
       <header
-        class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-surface-200 bg-white px-4 sm:px-6"
+        class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-surface-200 bg-white/90 px-4 backdrop-blur-md sm:px-6"
       >
         <Button
           class="lg:!hidden"
@@ -66,7 +68,10 @@ async function logout() {
           @click="drawerOpen = true"
         />
         <Transition name="page" mode="out-in">
-          <h1 :key="String(route.meta.title)" class="truncate text-lg font-semibold text-surface-900">
+          <h1
+            :key="String(route.meta.title)"
+            class="truncate font-display text-2xl font-bold uppercase tracking-wide text-surface-900"
+          >
             {{ route.meta.title }}
           </h1>
         </Transition>
@@ -74,7 +79,7 @@ async function logout() {
         <div class="ml-auto flex items-center gap-3">
           <span class="hidden items-center gap-2 text-sm text-surface-600 sm:flex">
             <span
-              class="flex h-8 w-8 items-center justify-center rounded-full bg-primary-100 font-semibold text-primary-700"
+              class="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-950 font-display text-base font-bold text-primary-500"
             >
               {{ (auth.user?.name ?? 'Admin').charAt(0).toUpperCase() }}
             </span>
@@ -86,6 +91,7 @@ async function logout() {
             size="small"
             severity="secondary"
             variant="outlined"
+            class="!rounded-full"
             :loading="loggingOut"
             @click="logout"
           />

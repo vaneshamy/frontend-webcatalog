@@ -9,9 +9,13 @@ import { getDashboard } from '@/api/dashboard'
 import EmptyState from '@/components/EmptyState.vue'
 import ProductImage from '@/components/ProductImage.vue'
 import StatCard from '@/components/StatCard.vue'
+import RoofTruss from '@/components/RoofTruss.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import { formatDateTime, formatRupiah } from '@/lib/format'
+import { useAuthStore } from '@/stores/auth'
 import type { DashboardSummary } from '@/types'
+
+const auth = useAuthStore()
 
 const summary = ref<DashboardSummary | null>(null)
 const loading = ref(true)
@@ -34,17 +38,31 @@ onMounted(load)
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="animate-fade-up">
-        <p class="text-xl font-semibold text-surface-900">Selamat datang kembali</p>
-        <p class="text-surface-500">Ringkasan data produk dan kategori.</p>
-      </div>
-      <Button
-        as="router-link"
-        :to="{ name: 'admin-product-create' }"
-        label="Tambah Produk"
-        icon="pi pi-plus"
+    <!-- Sambutan: panel gelap dengan gambar rangka -->
+    <div class="relative overflow-hidden rounded-xl bg-zinc-950 text-white">
+      <RoofTruss
+        class="pointer-events-none absolute -bottom-6 right-0 hidden w-[26rem] opacity-80 md:block"
       />
+      <div class="relative flex flex-col gap-5 p-6 sm:p-8 md:max-w-[55%]">
+        <div>
+          <span class="block h-1 w-10 animate-fade-in bg-primary-500" />
+          <h2
+            class="mt-4 animate-fade-up font-display text-3xl font-bold uppercase leading-none sm:text-4xl"
+          >
+            Selamat datang, {{ auth.user?.name ?? 'Admin' }}
+          </h2>
+          <p class="mt-2 animate-fade-up text-zinc-400 [animation-delay:80ms]">
+            Ringkasan data produk dan kategori. Produk berstatus Published tampil di katalog.
+          </p>
+        </div>
+        <Button
+          as="router-link"
+          :to="{ name: 'admin-product-create' }"
+          label="Tambah Produk"
+          icon="pi pi-plus"
+          class="btn-shine btn-neon w-fit animate-fade-up [animation-delay:160ms]"
+        />
+      </div>
     </div>
 
     <div
@@ -52,7 +70,7 @@ onMounted(load)
       class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5"
       aria-busy="true"
     >
-      <Skeleton v-for="n in 5" :key="n" height="5.5rem" border-radius="0.75rem" />
+      <Skeleton v-for="n in 5" :key="n" height="7rem" border-radius="0.5rem" />
     </div>
 
     <EmptyState
@@ -114,17 +132,18 @@ onMounted(load)
       </div>
 
       <section
-        class="animate-fade-up overflow-hidden rounded-2xl border border-surface-200 bg-white [animation-delay:320ms]"
+        class="animate-fade-up overflow-hidden rounded-xl border border-surface-200 bg-white [animation-delay:320ms]"
       >
         <div class="flex items-center justify-between border-b border-surface-200 px-5 py-4">
-          <h2 class="flex items-center gap-2 font-semibold text-surface-900">
-            <i class="pi pi-clock text-primary" /> Produk Terbaru
+          <h2 class="font-display text-xl font-bold uppercase tracking-wide text-surface-900">
+            Produk Terbaru
           </h2>
           <RouterLink
             :to="{ name: 'admin-products' }"
-            class="text-sm font-medium text-primary hover:underline"
+            class="group inline-flex items-center gap-1.5 text-sm font-medium text-primary-600"
           >
             Lihat semua
+            <i class="pi pi-arrow-right text-xs transition-transform group-hover:translate-x-1" />
           </RouterLink>
         </div>
 

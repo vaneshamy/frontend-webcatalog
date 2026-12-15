@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import Button from 'primevue/button'
 
+import BrandMark from '@/components/BrandMark.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
@@ -20,22 +21,12 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
 <template>
   <div class="flex min-h-screen flex-col">
     <header
-      class="sticky top-0 z-20 border-b bg-white/80 backdrop-blur-md transition-shadow duration-300"
+      class="sticky top-0 z-20 border-b bg-white/90 backdrop-blur-md transition-shadow duration-300"
       :class="scrolled ? 'border-surface-200 shadow-sm' : 'border-transparent'"
     >
       <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        <RouterLink :to="{ name: 'catalog' }" class="group flex items-center gap-2.5">
-          <span
-            class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-white shadow-md shadow-primary-500/30 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"
-          >
-            <i class="pi pi-home" />
-          </span>
-          <span class="flex flex-col leading-none">
-            <span class="text-xl font-extrabold tracking-wide text-primary">KENCANA</span>
-            <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-surface-500">
-              Katalog Produk
-            </span>
-          </span>
+        <RouterLink :to="{ name: 'catalog' }">
+          <BrandMark />
         </RouterLink>
 
         <Button
@@ -45,6 +36,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
           label="Dashboard"
           icon="pi pi-th-large"
           size="small"
+          class="btn-shine btn-neon"
         />
         <Button
           v-else
@@ -55,6 +47,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
           size="small"
           severity="secondary"
           variant="outlined"
+          class="!rounded-full"
         />
       </div>
     </header>
@@ -68,12 +61,12 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
       </RouterView>
     </main>
 
-    <footer class="border-t border-surface-200 bg-white">
+    <footer class="bg-zinc-950 text-zinc-400">
       <div
-        class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-5 text-sm text-surface-500 sm:flex-row sm:px-6"
+        class="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 py-8 sm:flex-row sm:items-center sm:px-6"
       >
-        <span>© {{ year }} PT Kencana Maju Bersama</span>
-        <span class="font-medium text-primary">Ahlinya Baja Ringan</span>
+        <BrandMark dark />
+        <span class="text-sm">© {{ year }} PT Kencana Maju Bersama</span>
       </div>
     </footer>
   </div>

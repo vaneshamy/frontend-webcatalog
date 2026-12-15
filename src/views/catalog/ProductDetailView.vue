@@ -52,11 +52,18 @@ function retry() {
       :to="{ name: 'catalog' }"
       class="group inline-flex items-center gap-2 text-sm font-medium text-surface-600 transition-colors hover:text-primary"
     >
-      <i class="pi pi-arrow-left text-xs transition-transform duration-200 group-hover:-translate-x-1" />
+      <i
+        class="pi pi-arrow-left text-xs transition-transform duration-200 group-hover:-translate-x-1"
+      />
       Kembali ke katalog
     </RouterLink>
 
-    <div v-if="loading" class="grid gap-8 md:grid-cols-2" aria-busy="true" aria-label="Memuat produk">
+    <div
+      v-if="loading"
+      class="grid gap-8 md:grid-cols-2"
+      aria-busy="true"
+      aria-label="Memuat produk"
+    >
       <div class="aspect-square overflow-hidden rounded-2xl">
         <Skeleton width="100%" height="100%" border-radius="0" />
       </div>
@@ -74,7 +81,12 @@ function retry() {
       title="Produk tidak ditemukan"
       description="Produk ini tidak tersedia atau sudah tidak ditampilkan di katalog."
     >
-      <Button as="router-link" :to="{ name: 'catalog' }" label="Lihat katalog" icon="pi pi-th-large" />
+      <Button
+        as="router-link"
+        :to="{ name: 'catalog' }"
+        label="Lihat katalog"
+        icon="pi pi-th-large"
+      />
     </EmptyState>
 
     <EmptyState
@@ -88,7 +100,7 @@ function retry() {
 
     <article v-else class="grid gap-8 md:grid-cols-2">
       <div
-        class="group aspect-square animate-scale-in overflow-hidden rounded-3xl border border-surface-200 bg-white shadow-lg shadow-surface-200/60"
+        class="group aspect-square animate-scale-in overflow-hidden rounded-xl border border-surface-200 bg-white"
       >
         <div class="h-full w-full transition-transform duration-700 ease-out group-hover:scale-105">
           <ProductImage :src="product.image_url" :alt="product.name" />
@@ -100,8 +112,14 @@ function retry() {
           <RouterLink :to="{ name: 'catalog', query: { category: product.category.slug } }">
             <Tag :value="product.category.name" severity="secondary" />
           </RouterLink>
-          <h1 class="text-3xl font-bold text-surface-900">{{ product.name }}</h1>
-          <p class="text-3xl font-bold text-primary">{{ formatRupiah(product.price) }}</p>
+          <h1
+            class="font-display text-4xl font-bold uppercase leading-tight text-surface-900 sm:text-5xl"
+          >
+            {{ product.name }}
+          </h1>
+          <p class="font-display text-4xl font-bold text-primary-600">
+            {{ formatRupiah(product.price) }}
+          </p>
         </div>
 
         <div
@@ -120,8 +138,13 @@ function retry() {
         </div>
 
         <div class="animate-fade-up border-t border-surface-200 pt-5 [animation-delay:300ms]">
-          <h2 class="mb-2 font-semibold text-surface-900">Deskripsi</h2>
-          <p v-if="product.description" class="whitespace-pre-line leading-relaxed text-surface-600">
+          <h2 class="mb-3 font-display text-xl font-bold uppercase tracking-wide text-surface-900">
+            Deskripsi
+          </h2>
+          <p
+            v-if="product.description"
+            class="whitespace-pre-line leading-relaxed text-surface-600"
+          >
             {{ product.description }}
           </p>
           <p v-else class="italic text-surface-400">Belum ada deskripsi.</p>

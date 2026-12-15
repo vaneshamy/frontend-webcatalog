@@ -53,7 +53,9 @@ const existingImage = ref<string | null>(null)
 const removeImage = ref(false)
 const newImageUrl = ref<string | null>(null)
 
-const previewUrl = computed(() => newImageUrl.value ?? (removeImage.value ? null : existingImage.value))
+const previewUrl = computed(
+  () => newImageUrl.value ?? (removeImage.value ? null : existingImage.value),
+)
 
 watch(imageFile, (file) => {
   if (newImageUrl.value) URL.revokeObjectURL(newImageUrl.value)
@@ -238,8 +240,12 @@ function clearError(field: Field) {
 
     <form v-else class="grid gap-6 lg:grid-cols-3" novalidate @submit.prevent="submit">
       <!-- Informasi utama -->
-      <section class="animate-fade-up space-y-5 rounded-2xl border border-surface-200 bg-white p-5 sm:p-6 lg:col-span-2">
-        <h2 class="font-semibold text-surface-900">Informasi Produk</h2>
+      <section
+        class="animate-fade-up space-y-5 rounded-xl border border-surface-200 bg-white p-5 sm:p-6 lg:col-span-2"
+      >
+        <h2 class="font-display text-xl font-bold uppercase tracking-wide text-surface-900">
+          Informasi Produk
+        </h2>
 
         <div class="space-y-1.5">
           <label for="name" class="block text-sm font-medium text-surface-700">
@@ -321,7 +327,9 @@ function clearError(field: Field) {
         </div>
 
         <div class="space-y-1.5">
-          <label for="description" class="block text-sm font-medium text-surface-700">Deskripsi</label>
+          <label for="description" class="block text-sm font-medium text-surface-700"
+            >Deskripsi</label
+          >
           <Textarea
             id="description"
             v-model="form.description"
@@ -339,7 +347,12 @@ function clearError(field: Field) {
       <div class="space-y-6">
         <!-- Status publikasi -->
         <section class="space-y-3 rounded-xl border border-surface-200 bg-white p-5 sm:p-6">
-          <h2 id="status-label" class="font-semibold text-surface-900">Status Publikasi</h2>
+          <h2
+            id="status-label"
+            class="font-display text-xl font-bold uppercase tracking-wide text-surface-900"
+          >
+            Status Publikasi
+          </h2>
           <SelectButton
             v-model="form.status"
             :options="STATUS_OPTIONS"
@@ -361,7 +374,7 @@ function clearError(field: Field) {
 
         <!-- Gambar -->
         <section class="space-y-3 rounded-xl border border-surface-200 bg-white p-5 sm:p-6">
-          <h2 class="font-semibold text-surface-900">
+          <h2 class="font-display text-xl font-bold uppercase tracking-wide text-surface-900">
             Gambar Produk <span class="text-sm font-normal text-surface-400">(opsional)</span>
           </h2>
           <div class="aspect-square overflow-hidden rounded-lg border border-surface-200">
@@ -416,6 +429,7 @@ function clearError(field: Field) {
           :label="isEdit ? 'Simpan Perubahan' : 'Simpan Produk'"
           icon="pi pi-check"
           :loading="saving"
+          class="btn-shine btn-neon"
         />
       </div>
     </form>
