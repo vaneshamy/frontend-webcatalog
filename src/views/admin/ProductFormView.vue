@@ -15,10 +15,14 @@ import { getCategories } from '@/api/categories'
 import { getFieldErrors, isNotFound } from '@/api/http'
 import { createProduct, getProduct, updateProduct } from '@/api/products'
 import EmptyState from '@/components/EmptyState.vue'
+import ImageCropper from '@/components/ImageCropper.vue'
 import ProductImage from '@/components/ProductImage.vue'
 import { STATUS_HINT, STATUS_OPTIONS } from '@/lib/status'
 import type { Category, ProductPayload, ProductStatus } from '@/types'
 
+/** Batas file asli sebelum crop; hasil crop (JPEG ≤ 1200 px) jauh lebih kecil. */
+const MAX_SOURCE_BYTES = 10 * 1024 * 1024
+/** Batas upload di backend. */
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
@@ -52,6 +56,10 @@ const imageFile = ref<File | null>(null)
 const existingImage = ref<string | null>(null)
 const removeImage = ref(false)
 const newImageUrl = ref<string | null>(null)
+/** File asli yang sedang di-crop (dialog terbuka bila terisi). */
+const cropSource = ref<File | null>(null)
+/** File asli terakhir, agar bisa di-crop ulang. */
+const originalFile = ref<File | null>(null)
 
 const previewUrl = computed(
   () => newImageUrl.value ?? (removeImage.value ? null : existingImage.value),
@@ -74,8 +82,19 @@ function onFileChange(event: Event) {
     errors.value.image = 'Gambar harus berformat JPG, PNG, atau WEBP.'
     return
   }
+  if (file.size > MAX_SOURCE_BYTES) {
+    errors.value.image = 'Ukuran gambar maksimal 10 MB.'
+    return
+  }
+  delete errors.value.image
+  originalFile.value = file
+  cropSource.value = file
+}
+
+function onCropped(file: File) {
+  cropSource.value = null
   if (file.size > MAX_IMAGE_BYTES) {
-    errors.value.image = 'Ukuran gambar maksimal 2 MB.'
+    errors.value.image = 'Hasil crop melebihi 2 MB. Coba perkecil area atau gunakan gambar lain.'
     return
   }
   delete errors.value.image
@@ -85,6 +104,7 @@ function onFileChange(event: Event) {
 
 function clearImage() {
   imageFile.value = null
+  originalFile.value = null
   removeImage.value = true
   delete errors.value.image
 }
@@ -95,6 +115,7 @@ async function init() {
   problem.value = null
   errors.value = {}
   imageFile.value = null
+  originalFile.value = null
   removeImage.value = false
   existingImage.value = null
   Object.assign(form, {
@@ -377,7 +398,7 @@ function clearError(field: Field) {
           <h2 class="font-display text-xl font-bold uppercase tracking-wide text-surface-900">
             Gambar Produk <span class="text-sm font-normal text-surface-400">(opsional)</span>
           </h2>
-          <div class="aspect-square overflow-hidden rounded-lg border border-surface-200">
+          <div class="aspect-[4/3] overflow-hidden rounded-lg border border-surface-200">
             <ProductImage :src="previewUrl" :alt="form.name || 'Pratinjau gambar'" />
           </div>
           <input
@@ -399,6 +420,16 @@ function clearError(field: Field) {
               @click="fileInput?.click()"
             />
             <Button
+              v-if="imageFile && originalFile"
+              v-tooltip.top="'Crop ulang'"
+              type="button"
+              icon="pi pi-expand"
+              severity="secondary"
+              variant="outlined"
+              aria-label="Crop ulang gambar"
+              @click="cropSource = originalFile"
+            />
+            <Button
               v-if="previewUrl"
               v-tooltip.top="'Hapus gambar'"
               type="button"
@@ -409,7 +440,10 @@ function clearError(field: Field) {
               @click="clearImage"
             />
           </div>
-          <p class="text-xs text-surface-500">JPG, PNG, atau WEBP. Maksimal 2 MB.</p>
+          <p class="text-xs text-surface-500">
+            JPG, PNG, atau WEBP, maksimal 10 MB. Gambar di-crop 4:3 sebelum disimpan.
+          </p>
+          <ImageCropper :file="cropSource" @crop="onCropped" @cancel="cropSource = null" />
           <Message v-if="errors.image" severity="error" size="small" variant="simple">
             {{ errors.image }}
           </Message>

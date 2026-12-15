@@ -64,7 +64,7 @@ function retry() {
       aria-busy="true"
       aria-label="Memuat produk"
     >
-      <div class="aspect-square overflow-hidden rounded-2xl">
+      <div class="aspect-[4/3] overflow-hidden rounded-2xl">
         <Skeleton width="100%" height="100%" border-radius="0" />
       </div>
       <div class="space-y-4">
@@ -100,7 +100,7 @@ function retry() {
 
     <article v-else class="grid gap-8 md:grid-cols-2">
       <div
-        class="group aspect-square animate-scale-in overflow-hidden rounded-xl border border-surface-200 bg-white"
+        class="group aspect-[4/3] animate-scale-in overflow-hidden rounded-xl border border-surface-200 bg-white"
       >
         <div class="h-full w-full transition-transform duration-700 ease-out group-hover:scale-105">
           <ProductImage :src="product.image_url" :alt="product.name" />
