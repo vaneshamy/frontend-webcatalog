@@ -8,7 +8,12 @@ import AccordionPanel from 'primevue/accordionpanel'
 import Button from 'primevue/button'
 import Skeleton from 'primevue/skeleton'
 
-import { CATALOG_PDF_URL, getCatalogCategories, getCatalogProducts } from '@/api/catalog'
+import {
+  CATALOG_PDF_URL,
+  getBestSellers,
+  getCatalogCategories,
+  getCatalogProducts,
+} from '@/api/catalog'
 import CatalogBook from '@/components/CatalogBook.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ProductCard from '@/components/ProductCard.vue'
@@ -20,24 +25,26 @@ import { COMPANY, MAPS_URL, whatsappUrl } from '@/lib/company'
 import { useUiStore } from '@/stores/ui'
 import type { Category, Product } from '@/types'
 
-const LATEST_COUNT = 4
+const BEST_SELLER_COUNT = 4
 
 const router = useRouter()
 
 // ---- Data beranda: semuanya dari API katalog publik (hanya produk Published) ----
 const loading = ref(true)
 const categories = ref<Category[]>([])
-const latestProducts = ref<Product[]>([])
+const bestSellers = ref<Product[]>([])
 const totalProducts = ref(0)
 
 onMounted(async () => {
-  const [productResult, categoryResult] = await Promise.allSettled([
+  const [bestSellerResult, productResult, categoryResult] = await Promise.allSettled([
+    getBestSellers(BEST_SELLER_COUNT),
     getCatalogProducts(),
     getCatalogCategories(),
   ])
+  if (bestSellerResult.status === 'fulfilled') {
+    bestSellers.value = bestSellerResult.value
+  }
   if (productResult.status === 'fulfilled') {
-    // Endpoint sudah mengurutkan dari yang terbaru.
-    latestProducts.value = productResult.value.data.slice(0, LATEST_COUNT)
     totalProducts.value = productResult.value.meta.total
   }
   if (categoryResult.status === 'fulfilled') {
@@ -391,21 +398,21 @@ const vReveal: Directive<HTMLElement> = {
       </div>
     </section>
 
-    <!-- ---- Produk terbaru ---- -->
-    <section id="produk-terbaru" class="scroll-mt-20">
+    <!-- ---- Produk terlaris ---- -->
+    <section id="produk-terlaris" class="scroll-mt-20">
       <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-20">
         <header v-reveal>
-          <p class="text-xs font-semibold uppercase tracking-[0.3em] text-primary-500">Terbaru</p>
+          <p class="text-xs font-semibold uppercase tracking-[0.3em] text-primary-500">Terlaris</p>
           <h2 class="mt-2 font-display text-4xl font-bold uppercase text-surface-900">
-            Produk terbaru
+            Produk terlaris
           </h2>
         </header>
 
         <div v-if="loading" class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          <Skeleton v-for="n in LATEST_COUNT" :key="n" height="20rem" />
+          <Skeleton v-for="n in BEST_SELLER_COUNT" :key="n" height="20rem" />
         </div>
         <EmptyState
-          v-else-if="latestProducts.length === 0"
+          v-else-if="bestSellers.length === 0"
           class="mt-10"
           icon="pi pi-box"
           title="Belum ada produk"
@@ -413,7 +420,7 @@ const vReveal: Directive<HTMLElement> = {
         />
         <div v-else class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <ProductCard
-            v-for="(product, index) in latestProducts"
+            v-for="(product, index) in bestSellers"
             :key="product.id"
             v-reveal
             :style="{ '--i': index }"

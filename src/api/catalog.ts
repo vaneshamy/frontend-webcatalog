@@ -10,6 +10,14 @@ export async function getCatalogProducts(query: CatalogQuery = {}): Promise<Pagi
   return data
 }
 
+/** Produk terlaris (published); bila penjualan belum cukup, sisanya diisi produk terbaru. */
+export async function getBestSellers(limit = 4): Promise<Product[]> {
+  const { data } = await http.get<Wrapped<Product[]>>('/catalog/products/best-sellers', {
+    params: { limit },
+  })
+  return data.data
+}
+
 /** 404 jika produk tidak ada atau belum published. */
 export async function getCatalogProduct(slug: string): Promise<Product> {
   const { data } = await http.get<Wrapped<Product>>(`/catalog/products/${encodeURIComponent(slug)}`)
