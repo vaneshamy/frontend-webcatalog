@@ -10,6 +10,8 @@
   /* Barlow: huruf bergaya rambu/industri, cocok dengan produk baja ringan. */
   --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Barlow Condensed', 'Barlow', ui-sans-serif, sans-serif;
+  /* Plus Jakarta Sans: halaman publik bergaya editorial (hero, navbar, widget). */
+  --font-jakarta: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
 
   --animate-fade-up: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-fade-in: fade-in 0.4s ease-out both;
@@ -217,5 +219,42 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ---- Hero beranda: foto (opsional) + overlay sinematik kiri → kanan ---- */
+.hero {
+  background-color: #12100f;
+  background-image:
+    radial-gradient(55% 65% at 78% 45%, rgb(220 38 38 / 0.16), transparent 70%),
+    radial-gradient(50% 60% at 15% 100%, rgb(251 146 60 / 0.07), transparent 70%);
+}
+.hero-photo {
+  background-size: cover;
+  background-position: center;
+  animation: ken-burns 20s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate both;
+}
+.hero-overlay {
+  background: linear-gradient(
+    90deg,
+    rgb(18 16 15 / 0.9) 0%,
+    rgb(18 16 15 / 0.55) 55%,
+    rgb(18 16 15 / 0.2) 100%
+  );
+}
+@keyframes ken-burns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05);
+  }
+}
+.hero .stat:nth-child(even) {
+  border-left: 1px solid rgb(255 255 255 / 0.1);
+}
+@media (width >= 64rem) {
+  .hero .stat + .stat {
+    border-left: 1px solid rgb(255 255 255 / 0.1);
   }
 }

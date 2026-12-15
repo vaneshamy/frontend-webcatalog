@@ -7,6 +7,8 @@ import DataTable, { type DataTablePageEvent, type DataTableSortEvent } from 'pri
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import InputText from 'primevue/inputtext'
+import Menu from 'primevue/menu'
+import type { MenuItem } from 'primevue/menuitem'
 import Select from 'primevue/select'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
@@ -24,6 +26,8 @@ import EmptyState from '@/components/EmptyState.vue'
 import ProductImage from '@/components/ProductImage.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
+import { usePublishStockWarning } from '@/composables/usePublishStockWarning'
+import { LOW_STOCK_THRESHOLD } from '@/lib/company'
 import { formatDateTime, formatRupiah } from '@/lib/format'
 import { STATUS_LABEL, STATUS_OPTIONS, isProductStatus } from '@/lib/status'
 import {
@@ -34,14 +38,25 @@ import {
   type ProductSortField,
   type ProductStatus,
   type SortDirection,
+  type StockFilter,
 } from '@/types'
 
 const PER_PAGE = 10
+
+/** Filter kondisi produk (dibuka juga dari dashboard & notifikasi stok). */
+type Condition = 'stock-out' | 'stock-low' | 'no-image'
+const CONDITION_OPTIONS: { label: string; value: Condition }[] = [
+  { label: 'Stok habis', value: 'stock-out' },
+  { label: 'Stok menipis', value: 'stock-low' },
+  { label: 'Tanpa foto', value: 'no-image' },
+]
 
 interface ProductFilters {
   search: string
   categoryId: number | null
   status: ProductStatus | null
+  stock: StockFilter | null
+  withoutImage: boolean
   page: number
   /** null = urutan bawaan (terbaru). */
   sort: ProductSortField | null
@@ -55,6 +70,7 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const confirm = useConfirm()
+const warnIfPublishedWithLowStock = usePublishStockWarning()
 
 // URL query = sumber kebenaran filter (bisa di-refresh, di-share, dan dibuka dari kartu dashboard).
 const filters = computed<ProductFilters>(() => {
@@ -63,6 +79,8 @@ const filters = computed<ProductFilters>(() => {
     search: typeof route.query.search === 'string' ? route.query.search : '',
     categoryId: Number.isInteger(categoryId) && categoryId > 0 ? categoryId : null,
     status: isProductStatus(route.query.status) ? route.query.status : null,
+    stock: route.query.stock === 'out' || route.query.stock === 'low' ? route.query.stock : null,
+    withoutImage: route.query.image === 'none',
     page: Math.max(1, Math.floor(Number(route.query.page)) || 1),
     sort: isSortField(route.query.sort) ? route.query.sort : null,
     direction: route.query.direction === 'asc' ? 'asc' : 'desc',
@@ -72,7 +90,9 @@ const hasFilter = computed(
   () =>
     filters.value.search !== '' ||
     filters.value.categoryId !== null ||
-    filters.value.status !== null,
+    filters.value.status !== null ||
+    filters.value.stock !== null ||
+    filters.value.withoutImage,
 )
 
 function setFilters(patch: Partial<ProductFilters>, mode: 'push' | 'replace' = 'replace') {
@@ -81,6 +101,8 @@ function setFilters(patch: Partial<ProductFilters>, mode: 'push' | 'replace' = '
   if (next.search) query.search = next.search
   if (next.categoryId) query.category_id = String(next.categoryId)
   if (next.status) query.status = next.status
+  if (next.stock) query.stock = next.stock
+  if (next.withoutImage) query.image = 'none'
   if (next.page > 1) query.page = String(next.page)
   if (next.sort) {
     query.sort = next.sort
@@ -115,6 +137,19 @@ const selectedStatus = computed({
   get: () => filters.value.status,
   set: (status: ProductStatus | null) => setFilters({ status, page: 1 }),
 })
+const selectedCondition = computed<Condition | null>({
+  get: () => {
+    if (filters.value.stock === 'out') return 'stock-out'
+    if (filters.value.stock === 'low') return 'stock-low'
+    return filters.value.withoutImage ? 'no-image' : null
+  },
+  set: (condition: Condition | null) =>
+    setFilters({
+      stock: condition === 'stock-out' ? 'out' : condition === 'stock-low' ? 'low' : null,
+      withoutImage: condition === 'no-image',
+      page: 1,
+    }),
+})
 
 onMounted(async () => {
   try {
@@ -138,7 +173,7 @@ let latestRequest = 0
 
 async function load() {
   const requestId = ++latestRequest
-  const { search, categoryId, status, page, sort, direction } = filters.value
+  const { search, categoryId, status, stock, withoutImage, page, sort, direction } = filters.value
   loading.value = true
   failed.value = false
   try {
@@ -146,6 +181,8 @@ async function load() {
       search: search || undefined,
       category_id: categoryId ?? undefined,
       status: status ?? undefined,
+      stock: stock ?? undefined,
+      image: withoutImage ? 'none' : undefined,
       page,
       per_page: PER_PAGE,
       sort: sort ?? undefined,
@@ -209,14 +246,58 @@ async function changeStatus(product: Product, status: ProductStatus) {
       detail: `"${updated.name}" sekarang ${STATUS_LABEL[status]}.`,
       life: 2500,
     })
+    warnIfPublishedWithLowStock([updated])
     // Dengan filter status aktif, produk bisa keluar dari daftar → muat ulang.
     if (filters.value.status) await load()
     else products.value = products.value.map((p) => (p.id === updated.id ? updated : p))
   } catch {
-    // Error sudah di-toast oleh interceptor; nilai Select kembali ke status lama karena data tidak berubah.
+    // Error sudah di-toast oleh interceptor; status di tabel tetap yang lama.
   } finally {
     statusSaving.value = null
   }
+}
+
+// ---- Menu aksi (titik tiga) per baris; satu Menu popup dipakai bersama ----
+const rowMenu = ref<InstanceType<typeof Menu> | null>(null)
+const rowMenuItems = ref<MenuItem[]>([])
+
+/** Label aksi untuk mengubah produk ke status tersebut. */
+const STATUS_ACTION: Record<ProductStatus, { label: string; icon: string }> = {
+  published: { label: 'Publikasikan', icon: 'pi pi-check-circle' },
+  draft: { label: 'Jadikan Draft', icon: 'pi pi-file-edit' },
+  archived: { label: 'Arsipkan', icon: 'pi pi-inbox' },
+}
+
+function openRowMenu(event: Event, product: Product) {
+  const statusItems: MenuItem[] = STATUS_OPTIONS.filter(
+    (option) => option.value !== product.status,
+  ).map((option) => ({
+    ...STATUS_ACTION[option.value],
+    command: () => changeStatus(product, option.value),
+  }))
+
+  rowMenuItems.value = [
+    ...(product.status === 'published'
+      ? [
+          {
+            label: 'Lihat di katalog',
+            icon: 'pi pi-external-link',
+            url: catalogUrl(product),
+            target: '_blank',
+          },
+        ]
+      : []),
+    {
+      label: 'Ubah',
+      icon: 'pi pi-pencil',
+      command: () => router.push({ name: 'admin-product-edit', params: { id: product.id } }),
+    },
+    { separator: true },
+    ...statusItems,
+    { separator: true },
+    { label: 'Hapus', icon: 'pi pi-trash', danger: true, command: () => askDelete(product) },
+  ]
+  rowMenu.value?.toggle(event)
 }
 
 // ---- Aksi massal pada baris terpilih ----
@@ -224,11 +305,16 @@ const selected = ref<Product[]>([])
 const bulkBusy = ref(false)
 const bulkStatus = ref<ProductStatus | null>(null)
 
-async function runBulk(action: () => Promise<{ message: string }>, summary: string) {
+async function runBulk(
+  action: () => Promise<{ message: string }>,
+  summary: string,
+  onSuccess?: () => void,
+) {
   bulkBusy.value = true
   try {
     const result = await action()
     toast.add({ severity: 'success', summary, detail: result.message, life: 3000 })
+    onSuccess?.()
     await load()
   } catch (error) {
     // 422 (mis. produk sudah dihapus admin lain) tidak di-toast interceptor → tampilkan di sini.
@@ -249,8 +335,16 @@ async function runBulk(action: () => Promise<{ message: string }>, summary: stri
 
 function applyBulkStatus(status: ProductStatus | null) {
   if (!status) return
-  const ids = selected.value.map((p) => p.id)
-  runBulk(() => bulkUpdateProductStatus(ids, status), 'Status diperbarui')
+  const targets = [...selected.value]
+  runBulk(
+    () =>
+      bulkUpdateProductStatus(
+        targets.map((p) => p.id),
+        status,
+      ),
+    'Status diperbarui',
+    () => warnIfPublishedWithLowStock(targets.map((p) => ({ ...p, status }))),
+  )
 }
 
 function askBulkDelete() {
@@ -261,7 +355,12 @@ function askBulkDelete() {
     icon: 'pi pi-exclamation-triangle',
     rejectProps: { label: 'Batal', severity: 'secondary', outlined: true },
     acceptProps: { label: 'Hapus semua', severity: 'danger' },
-    accept: () => runBulk(() => bulkDeleteProducts(ids), 'Produk dihapus'),
+    accept: () =>
+      runBulk(
+        () => bulkDeleteProducts(ids),
+        'Produk dihapus',
+        () => warnIfPublishedWithLowStock([]),
+      ),
   })
 }
 
@@ -280,6 +379,7 @@ function askDelete(product: Product) {
       try {
         await deleteProduct(product.id)
         toast.add({ severity: 'success', summary: 'Produk dihapus', life: 2500 })
+        warnIfPublishedWithLowStock([])
         await load()
       } catch {
         // Sudah di-toast oleh interceptor.
@@ -322,6 +422,16 @@ function askDelete(product: Product) {
           option-value="value"
           placeholder="Semua status"
           aria-label="Filter status"
+          show-clear
+          class="sm:w-44"
+        />
+        <Select
+          v-model="selectedCondition"
+          :options="CONDITION_OPTIONS"
+          option-label="label"
+          option-value="value"
+          placeholder="Semua kondisi"
+          aria-label="Filter kondisi stok dan foto"
           show-clear
           class="sm:w-44"
         />
@@ -457,7 +567,15 @@ function askDelete(product: Product) {
         </Column>
         <Column header="Stok" field="stock" sortable>
           <template #body="{ data }">
-            <span :class="data.stock === 0 ? 'font-medium text-red-600' : ''">
+            <span
+              :class="
+                data.stock === 0
+                  ? 'font-medium text-red-600'
+                  : data.stock <= LOW_STOCK_THRESHOLD
+                    ? 'font-medium text-amber-600'
+                    : ''
+              "
+            >
               {{ data.stock.toLocaleString('id-ID') }}
             </span>
           </template>
@@ -471,64 +589,46 @@ function askDelete(product: Product) {
         </Column>
         <Column header="Status">
           <template #body="{ data }">
-            <Select
-              :model-value="data.status"
-              :options="STATUS_OPTIONS"
-              option-label="label"
-              option-value="value"
-              size="small"
-              class="w-36"
-              :loading="statusSaving === data.id"
-              :disabled="statusSaving === data.id"
-              :aria-label="`Status ${data.name}`"
-              @update:model-value="(value: ProductStatus) => changeStatus(data, value)"
-            >
-              <template #value="{ value }">
-                <StatusTag :status="value" />
-              </template>
-            </Select>
+            <span class="inline-flex items-center gap-2">
+              <StatusTag :status="data.status" />
+              <i
+                v-if="statusSaving === data.id"
+                class="pi pi-spin pi-spinner text-xs text-surface-400"
+                aria-label="Menyimpan status"
+              />
+            </span>
           </template>
         </Column>
-        <Column header="Aksi">
+        <Column header-class="w-14" body-class="text-right">
+          <template #header><span class="sr-only">Aksi</span></template>
           <template #body="{ data }">
-            <div class="flex gap-1">
-              <Button
-                v-if="data.status === 'published'"
-                v-tooltip.top="'Lihat di katalog'"
-                as="a"
-                :href="catalogUrl(data)"
-                target="_blank"
-                rel="noopener"
-                icon="pi pi-external-link"
-                text
-                rounded
-                severity="secondary"
-                :aria-label="`Lihat ${data.name} di katalog`"
-              />
-              <Button
-                v-tooltip.top="'Ubah'"
-                as="router-link"
-                :to="{ name: 'admin-product-edit', params: { id: data.id } }"
-                icon="pi pi-pencil"
-                text
-                rounded
-                severity="secondary"
-                :aria-label="`Ubah ${data.name}`"
-              />
-              <Button
-                v-tooltip.top="'Hapus'"
-                icon="pi pi-trash"
-                text
-                rounded
-                severity="danger"
-                :loading="deletingId === data.id"
-                :aria-label="`Hapus ${data.name}`"
-                @click="askDelete(data)"
-              />
-            </div>
+            <Button
+              icon="pi pi-ellipsis-v"
+              text
+              rounded
+              severity="secondary"
+              aria-haspopup="true"
+              :loading="deletingId === data.id || statusSaving === data.id"
+              :aria-label="`Aksi untuk ${data.name}`"
+              @click="openRowMenu($event, data)"
+            />
           </template>
         </Column>
       </DataTable>
+
+      <Menu ref="rowMenu" :model="rowMenuItems" popup>
+        <template #item="{ item, props }">
+          <a
+            v-bind="props.action"
+            :href="item.url"
+            :target="item.target"
+            :class="{ '!text-red-600': item.danger }"
+          >
+            <i :class="[item.icon, { '!text-red-600': item.danger }]" />
+            <span>{{ item.label }}</span>
+          </a>
+        </template>
+      </Menu>
     </div>
   </div>
 </template>

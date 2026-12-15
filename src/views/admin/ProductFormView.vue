@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import InputNumber from 'primevue/inputnumber'
@@ -17,7 +17,9 @@ import { createProduct, getProduct, updateProduct } from '@/api/products'
 import EmptyState from '@/components/EmptyState.vue'
 import ImageCropper from '@/components/ImageCropper.vue'
 import ProductImage from '@/components/ProductImage.vue'
+import { usePublishStockWarning } from '@/composables/usePublishStockWarning'
 import { STATUS_HINT, STATUS_OPTIONS } from '@/lib/status'
+import { MAX_PRODUCT_IMAGES } from '@/types'
 import type { Category, ProductPayload, ProductStatus } from '@/types'
 
 /** Batas file asli sebelum crop; hasil crop (JPEG ≤ 1200 px) jauh lebih kecil. */
@@ -31,6 +33,7 @@ type Field = 'name' | 'category_id' | 'price' | 'stock' | 'description' | 'statu
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const warnIfPublishedWithLowStock = usePublishStockWarning()
 
 const isEdit = computed(() => route.name === 'admin-product-edit')
 const productId = computed(() => Number(route.params.id))
@@ -50,62 +53,108 @@ const loading = ref(true)
 const problem = ref<'not-found' | 'error' | null>(null)
 const saving = ref(false)
 
-// ---- Gambar ----
-const fileInput = ref<HTMLInputElement | null>(null)
-const imageFile = ref<File | null>(null)
-const existingImage = ref<string | null>(null)
-const removeImage = ref(false)
-const newImageUrl = ref<string | null>(null)
-/** File asli yang sedang di-crop (dialog terbuka bila terisi). */
-const cropSource = ref<File | null>(null)
-/** File asli terakhir, agar bisa di-crop ulang. */
-const originalFile = ref<File | null>(null)
+// ---- Galeri gambar ----
+/** Gambar lama (punya id) atau unggahan baru (punya file + file asli untuk crop ulang). */
+type GalleryItem =
+  | { key: string; id: number; url: string }
+  | { key: string; file: File; original: File; url: string }
 
-const previewUrl = computed(
-  () => newImageUrl.value ?? (removeImage.value ? null : existingImage.value),
+const fileInput = ref<HTMLInputElement | null>(null)
+/** Urutan = urutan simpan; indeks 0 adalah cover. */
+const gallery = ref<GalleryItem[]>([])
+/** File asli yang menunggu di-crop (dipilih beberapa sekaligus → di-crop satu per satu). */
+const cropQueue = ref<File[]>([])
+/** File yang sedang di-crop (dialog terbuka bila terisi). */
+const cropSource = ref<File | null>(null)
+/** Key item yang di-crop ulang; null = hasil crop ditambahkan sebagai gambar baru. */
+const recropKey = ref<string | null>(null)
+let keySeed = 0
+
+const cover = computed(() => gallery.value[0] ?? null)
+/** Sisa slot: gambar di galeri + yang masih antre/sedang di-crop ikut dihitung. */
+const imageRoom = computed(
+  () =>
+    MAX_PRODUCT_IMAGES -
+    gallery.value.length -
+    cropQueue.value.length -
+    (cropSource.value && !recropKey.value ? 1 : 0),
 )
 
-watch(imageFile, (file) => {
-  if (newImageUrl.value) URL.revokeObjectURL(newImageUrl.value)
-  newImageUrl.value = file ? URL.createObjectURL(file) : null
-})
-onBeforeUnmount(() => {
-  if (newImageUrl.value) URL.revokeObjectURL(newImageUrl.value)
-})
+function revoke(item: GalleryItem) {
+  if ('file' in item) URL.revokeObjectURL(item.url)
+}
+function resetGallery() {
+  gallery.value.forEach(revoke)
+  gallery.value = []
+  cropQueue.value = []
+  cropSource.value = null
+  recropKey.value = null
+}
+onBeforeUnmount(resetGallery)
 
 function onFileChange(event: Event) {
   const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
+  const files = Array.from(input.files ?? [])
   input.value = '' // agar file yang sama bisa dipilih ulang
-  if (!file) return
-  if (!IMAGE_TYPES.includes(file.type)) {
-    errors.value.image = 'Gambar harus berformat JPG, PNG, atau WEBP.'
-    return
+  if (files.length === 0) return
+
+  const valid = files.filter(
+    (file) => IMAGE_TYPES.includes(file.type) && file.size <= MAX_SOURCE_BYTES,
+  )
+  const accepted = valid.slice(0, Math.max(imageRoom.value, 0))
+
+  if (valid.length < files.length) {
+    errors.value.image = 'Sebagian file dilewati: gunakan JPG, PNG, atau WEBP maksimal 10 MB.'
+  } else if (accepted.length < valid.length) {
+    errors.value.image = `Maksimal ${MAX_PRODUCT_IMAGES} gambar per produk.`
+  } else {
+    delete errors.value.image
   }
-  if (file.size > MAX_SOURCE_BYTES) {
-    errors.value.image = 'Ukuran gambar maksimal 10 MB.'
-    return
-  }
-  delete errors.value.image
-  originalFile.value = file
-  cropSource.value = file
+
+  cropQueue.value.push(...accepted)
+  if (!cropSource.value) cropNext()
+}
+
+/** Buka file berikutnya di antrean; dialog ditutup dulu agar cropper memuat ulang. */
+async function cropNext() {
+  cropSource.value = null
+  recropKey.value = null
+  await nextTick()
+  cropSource.value = cropQueue.value.shift() ?? null
 }
 
 function onCropped(file: File) {
-  cropSource.value = null
+  const original = cropSource.value
   if (file.size > MAX_IMAGE_BYTES) {
     errors.value.image = 'Hasil crop melebihi 2 MB. Coba perkecil area atau gunakan gambar lain.'
-    return
+  } else if (original) {
+    const url = URL.createObjectURL(file)
+    const index = gallery.value.findIndex((item) => item.key === recropKey.value)
+    const existing = gallery.value[index]
+    if (existing) {
+      revoke(existing)
+      gallery.value[index] = { key: existing.key, file, original, url }
+    } else {
+      gallery.value.push({ key: `new-${keySeed++}`, file, original, url })
+    }
   }
-  delete errors.value.image
-  imageFile.value = file
-  removeImage.value = false
+  cropNext()
 }
 
-function clearImage() {
-  imageFile.value = null
-  originalFile.value = null
-  removeImage.value = true
+function recrop(item: GalleryItem) {
+  if (!('file' in item) || cropSource.value) return
+  recropKey.value = item.key
+  cropSource.value = item.original
+}
+
+function setCover(index: number) {
+  const [item] = gallery.value.splice(index, 1)
+  if (item) gallery.value.unshift(item)
+}
+
+function removeImage(index: number) {
+  const [item] = gallery.value.splice(index, 1)
+  if (item) revoke(item)
   delete errors.value.image
 }
 
@@ -114,10 +163,7 @@ async function init() {
   loading.value = true
   problem.value = null
   errors.value = {}
-  imageFile.value = null
-  originalFile.value = null
-  removeImage.value = false
-  existingImage.value = null
+  resetGallery()
   Object.assign(form, {
     name: '',
     category_id: null,
@@ -142,7 +188,11 @@ async function init() {
         description: product.description ?? '',
         status: product.status,
       })
-      existingImage.value = product.image_url
+      gallery.value = product.images.map((image) => ({
+        key: `id-${image.id}`,
+        id: image.id,
+        url: image.url,
+      }))
       document.title = `Ubah ${product.name} · ${import.meta.env.VITE_APP_NAME}`
     }
   } catch (err) {
@@ -173,7 +223,6 @@ function validate(): boolean {
   if (form.stock === null) e.stock = 'Stok wajib diisi.'
   else if (form.stock < 0) e.stock = 'Stok tidak boleh negatif.'
   else if (!Number.isInteger(form.stock)) e.stock = 'Stok harus berupa bilangan bulat.'
-  if (errors.value.image) e.image = errors.value.image
   errors.value = e
   return Object.keys(e).length === 0
 }
@@ -192,21 +241,25 @@ async function submit() {
     stock: form.stock,
     description: form.description.trim() || null,
     status: form.status,
-    image: imageFile.value,
-    remove_image: removeImage.value && !imageFile.value,
+    images: gallery.value.map((item) => ('file' in item ? { file: item.file } : { id: item.id })),
   }
   try {
     if (isEdit.value) {
-      await updateProduct(productId.value, payload)
+      const saved = await updateProduct(productId.value, payload)
       toast.add({ severity: 'success', summary: 'Produk diperbarui', life: 2500 })
+      warnIfPublishedWithLowStock([saved])
     } else {
-      await createProduct(payload)
+      const saved = await createProduct(payload)
       toast.add({ severity: 'success', summary: 'Produk ditambahkan', life: 2500 })
+      warnIfPublishedWithLowStock([saved])
     }
     await router.push({ name: 'admin-products' })
   } catch (err) {
     // 422 → tampil per field; error lain sudah di-toast oleh interceptor.
-    errors.value = getFieldErrors(err)
+    const fieldErrors = getFieldErrors(err)
+    // Error gambar dari server (images, images.N, image_order) ditampilkan di satu tempat.
+    const imageKey = Object.keys(fieldErrors).find((key) => key.startsWith('image'))
+    errors.value = { ...fieldErrors, ...(imageKey ? { image: fieldErrors[imageKey] } : {}) }
   } finally {
     saving.value = false
   }
@@ -395,55 +448,96 @@ function clearError(field: Field) {
 
         <!-- Gambar -->
         <section class="space-y-3 rounded-xl border border-surface-200 bg-white p-5 sm:p-6">
-          <h2 class="font-display text-xl font-bold uppercase tracking-wide text-surface-900">
-            Gambar Produk <span class="text-sm font-normal text-surface-400">(opsional)</span>
-          </h2>
-          <div class="aspect-[4/3] overflow-hidden rounded-lg border border-surface-200">
-            <ProductImage :src="previewUrl" :alt="form.name || 'Pratinjau gambar'" />
+          <div class="flex items-baseline justify-between gap-2">
+            <h2 class="font-display text-xl font-bold uppercase tracking-wide text-surface-900">
+              Gambar Produk
+            </h2>
+            <span class="text-sm text-surface-400">
+              {{ gallery.length }}/{{ MAX_PRODUCT_IMAGES }}
+            </span>
           </div>
+
+          <div class="aspect-[4/3] overflow-hidden rounded-lg border border-surface-200">
+            <ProductImage :src="cover?.url ?? null" :alt="form.name || 'Pratinjau cover'" />
+          </div>
+
+          <ul class="grid grid-cols-3 gap-2" aria-label="Galeri gambar produk">
+            <li
+              v-for="(item, index) in gallery"
+              :key="item.key"
+              class="group relative aspect-[4/3] overflow-hidden rounded-md border bg-surface-100"
+              :class="index === 0 ? 'border-amber-400 ring-2 ring-amber-400' : 'border-surface-200'"
+            >
+              <img
+                :src="item.url"
+                :alt="`Gambar ${index + 1}`"
+                class="h-full w-full object-cover"
+              />
+              <button
+                v-tooltip.top="index === 0 ? 'Cover' : 'Jadikan cover'"
+                type="button"
+                class="absolute bottom-1 left-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/55 text-xs transition-colors hover:bg-black/75"
+                :class="index === 0 ? 'text-amber-400' : 'text-white'"
+                :aria-label="
+                  index === 0 ? 'Gambar ini cover' : `Jadikan gambar ${index + 1} sebagai cover`
+                "
+                :aria-pressed="index === 0"
+                @click="setCover(index)"
+              >
+                <i :class="index === 0 ? 'pi pi-star-fill' : 'pi pi-star'" class="text-[11px]" />
+              </button>
+              <div
+                class="absolute top-1 right-1 flex gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+              >
+                <button
+                  v-if="'file' in item"
+                  v-tooltip.top="'Crop ulang'"
+                  type="button"
+                  class="flex h-6 w-6 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75"
+                  :aria-label="`Crop ulang gambar ${index + 1}`"
+                  @click="recrop(item)"
+                >
+                  <i class="pi pi-expand text-[10px]" />
+                </button>
+                <button
+                  v-tooltip.top="'Hapus'"
+                  type="button"
+                  class="flex h-6 w-6 items-center justify-center rounded-full bg-black/55 text-white hover:bg-red-600"
+                  :aria-label="`Hapus gambar ${index + 1}`"
+                  @click="removeImage(index)"
+                >
+                  <i class="pi pi-times text-[10px]" />
+                </button>
+              </div>
+            </li>
+            <li v-if="imageRoom > 0">
+              <button
+                type="button"
+                class="flex aspect-[4/3] w-full flex-col items-center justify-center gap-0.5 rounded-md border border-dashed border-surface-300 text-surface-500 transition-colors hover:border-primary-500 hover:text-primary-600"
+                aria-label="Tambah gambar"
+                @click="fileInput?.click()"
+              >
+                <i class="pi pi-plus text-sm" />
+                <span class="text-[10px] font-medium">Tambah</span>
+              </button>
+            </li>
+          </ul>
+
           <input
             ref="fileInput"
             type="file"
             accept="image/jpeg,image/png,image/webp"
+            multiple
             class="hidden"
             aria-label="Pilih gambar produk"
             @change="onFileChange"
           />
-          <div class="flex gap-2">
-            <Button
-              type="button"
-              :label="previewUrl ? 'Ganti gambar' : 'Pilih gambar'"
-              icon="pi pi-upload"
-              severity="secondary"
-              variant="outlined"
-              class="flex-1"
-              @click="fileInput?.click()"
-            />
-            <Button
-              v-if="imageFile && originalFile"
-              v-tooltip.top="'Crop ulang'"
-              type="button"
-              icon="pi pi-expand"
-              severity="secondary"
-              variant="outlined"
-              aria-label="Crop ulang gambar"
-              @click="cropSource = originalFile"
-            />
-            <Button
-              v-if="previewUrl"
-              v-tooltip.top="'Hapus gambar'"
-              type="button"
-              icon="pi pi-trash"
-              severity="danger"
-              variant="outlined"
-              aria-label="Hapus gambar"
-              @click="clearImage"
-            />
-          </div>
-          <p class="text-xs text-surface-500">
-            JPG, PNG, atau WEBP, maksimal 10 MB. Gambar di-crop 4:3 sebelum disimpan.
+          <p class="text-xs leading-relaxed text-surface-500">
+            Opsional. Tekan <i class="pi pi-star-fill text-[10px] text-amber-500" /> untuk
+            menjadikan gambar sebagai cover di katalog. JPG, PNG, atau WEBP maksimal 10 MB, di-crop
+            4:3 satu per satu. Maksimal {{ MAX_PRODUCT_IMAGES }} gambar.
           </p>
-          <ImageCropper :file="cropSource" @crop="onCropped" @cancel="cropSource = null" />
+          <ImageCropper :file="cropSource" @crop="onCropped" @cancel="cropNext" />
           <Message v-if="errors.image" severity="error" size="small" variant="simple">
             {{ errors.image }}
           </Message>

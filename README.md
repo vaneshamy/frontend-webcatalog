@@ -59,14 +59,20 @@ Buka **http://localhost:5173**.
 ### Beranda pengunjung
 
 - Animasi pembuka (preloader) saat pertama kali membuka beranda; tampil sekali per sesi browser, bisa dilewati, dan tidak tampil bila sistem disetel "kurangi animasi".
-- Navbar: Beranda, Katalog, Kategori, Produk Terbaru, Tentang, serta tombol Login Admin/Dashboard; menu hamburger di layar kecil.
-- Hero dengan pencarian cepat ke katalog dan jumlah produk/kategori, daftar kategori, 4 produk terbaru, dan bagian tentang. Semua data produk & kategori diambil dari API katalog.
+- Navbar: Beranda, Katalog, Kategori, Cara Pesan, Tentang, Kontak, serta tombol Login Admin/Dashboard; menu hamburger di layar kecil.
+- Keunggulan resmi KENCANA (SNI, TKDN, MaxiCAD, garansi), langkah cara pesan, FAQ, dan kontak kantor pusat + WhatsApp "Halo KENCANA" (data perusahaan di `src/lib/company.ts`). Tombol WhatsApp melayang di semua halaman publik.
+- Hero: judul singkat, kotak pencarian dengan contoh kata kunci, dan **anatomi atap interaktif** dengan 4 hotspot (Genteng Metal, Reng, Rangka Atap, Plafon) yang bergantian menampilkan jumlah produk & harga termurah dari API. Foto latar opsional: taruh satu file `.jpg/.png/.webp` di `src/assets/hero/`, otomatis dipakai dengan overlay & efek Ken Burns.
+- Daftar kategori, 4 produk terbaru, tentang, cara pesan, FAQ, dan kontak. Semua data produk & kategori diambil dari API katalog.
 
 ### Katalog publik
 
 - Grid produk **Published** dengan pencarian nama (debounce 400 ms), filter kategori, dan paginasi.
 - Filter, kata kunci, dan halaman tersimpan di URL, jadi bisa di-refresh, dibagikan, dan tombol Back berfungsi.
 - Halaman detail produk; produk Draft/Archived yang dibuka lewat URL menampilkan "Produk tidak ditemukan".
+- **Pesan via WhatsApp** dari halaman detail: pilih jumlah (maks. stok), lihat perkiraan total, lalu pesan dengan pesan WhatsApp yang terisi otomatis (produk, jumlah, harga, link). Stok habis → tombol "Tanyakan Ketersediaan"; stok ≤ 10 ditandai "Stok terbatas".
+- Produk lain dari kategori yang sama di bawah detail produk.
+- Saat kartu produk disorot, gambarnya **bergeser otomatis** ke gambar lain (selain cover) lalu kembali ke cover saat kursor keluar. Gambar tambahan baru dimuat setelah kartu disorot.
+- Detail produk menampilkan galeri: gambar besar + thumbnail untuk berpindah gambar.
 - Badge **Stok habis**, placeholder bila produk tidak punya gambar.
 
 ### Admin dashboard
@@ -75,11 +81,15 @@ Buka **http://localhost:5173**.
   - **Ingat perangkat ini**: sesi disimpan di `localStorage` (token 30 hari); tanpa itu di `sessionStorage` dan hilang saat browser ditutup.
   - **Lupa kata sandi** → link reset dikirim ke email → halaman **atur kata sandi baru**. Di lingkungan lokal link ada di `storage/logs/laravel.log` backend (lihat README backend).
 - **Dashboard**: total produk, jumlah per status, total kategori, dan produk terbaru. Kartu status langsung membuka daftar produk terfilter.
+- **Perlu tindakan**: jumlah produk Published dengan stok habis, stok menipis (≤ 10), tanpa foto, serta draft lebih dari 7 hari; tiap baris membuka daftar produk yang sudah terfilter. Ditambah **nilai stok katalog** dan **kategori kosong** di katalog.
+- **Notifikasi stok**: ikon lonceng di header admin dengan jumlah produk Published yang stoknya habis/menipis. Saat produk dipublikasikan atau disimpan dengan stok menipis/habis, muncul peringatan (toast).
+- Filter **kondisi** di daftar produk: stok habis, stok menipis, tanpa foto.
 - **Kategori**: tambah, lihat, ubah, hapus dengan dialog konfirmasi. Kategori yang masih punya produk ditolak dengan pesan jelas.
 - **Produk**: daftar dengan pencarian, filter kategori & status, urutkan kolom (nama, harga, stok, tanggal ditambahkan), ubah status cepat langsung dari tabel, serta form tambah/ubah.
 - **Aksi massal**: centang beberapa produk lalu ubah statusnya sekaligus (mis. Publish semua) atau hapus sekaligus.
 - Tombol **Lihat di katalog** pada produk Published membuka halaman produk versi pengunjung di tab baru.
-- **Upload gambar dengan crop**: setelah memilih gambar (maks. 10 MB), admin memilih area lewat kotak crop berasio 4:3 (sama dengan gambar di katalog) dengan pegangan di sudut/sisi. Hasilnya dikirim sebagai JPEG maks. 1200 px.
+- **Beberapa gambar per produk (maks. 8)**: tombol bintang menjadikan gambar sebagai **cover** (gambar utama di katalog); gambar bisa dihapus atau di-crop ulang sebelum disimpan.
+- **Upload gambar dengan crop**: bisa memilih beberapa file sekaligus (maks. 10 MB per file), lalu di-crop satu per satu lewat kotak berasio 4:3 (sama dengan gambar di katalog) dengan pegangan di sudut/sisi. Hasilnya dikirim sebagai JPEG maks. 1200 px.
 - Halaman `/admin/*` hanya bisa dibuka setelah login; tamu diarahkan ke `/login`.
 
 ### Penanganan error
@@ -100,7 +110,7 @@ src/
 ├── layouts/        PublicLayout (navbar publik: beranda & katalog), AuthLayout (login & reset), AdminLayout (sidebar + topbar)
 ├── lib/            format (Rupiah, tanggal), status, toast, token (penyimpanan token)
 ├── router/         daftar route + guard requiresAuth / guestOnly
-├── stores/         auth.ts (Pinia: token, user, login, logout)
+├── stores/         auth.ts (Pinia: token, user, login, logout), stockAlerts.ts (notifikasi stok)
 ├── types/          kontrak data API (Product, Category, Paginated, ...)
 └── views/
     ├── HomeView    beranda pengunjung (preloader, kategori, produk terbaru)

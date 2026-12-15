@@ -20,6 +20,11 @@ function shouldShow(): boolean {
   }
 }
 
+const emit = defineEmits<{
+  /** Animasi selesai/dilewati (atau memang tidak ditampilkan): konten halaman boleh mulai beranimasi. */
+  done: []
+}>()
+
 const visible = ref(shouldShow())
 let timer = 0
 
@@ -32,8 +37,16 @@ function close() {
   visible.value = false
 }
 
+function finish() {
+  lockScroll(false)
+  emit('done')
+}
+
 onMounted(() => {
-  if (!visible.value) return
+  if (!visible.value) {
+    emit('done')
+    return
+  }
   try {
     sessionStorage.setItem(STORAGE_KEY, '1')
   } catch {
@@ -50,7 +63,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <Transition name="preloader" @after-leave="lockScroll(false)">
+  <Transition name="preloader" @after-leave="finish">
     <div
       v-if="visible"
       class="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-zinc-950 px-6"

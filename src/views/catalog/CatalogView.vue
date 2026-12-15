@@ -12,7 +12,6 @@ import Skeleton from 'primevue/skeleton'
 import { getCatalogCategories, getCatalogProducts } from '@/api/catalog'
 import EmptyState from '@/components/EmptyState.vue'
 import ProductCard from '@/components/ProductCard.vue'
-import RoofTruss from '@/components/RoofTruss.vue'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import type { Category, PaginationMeta, Product } from '@/types'
 
@@ -129,27 +128,21 @@ function resetFilters() {
 
 <template>
   <section class="space-y-6">
-    <!-- Hero: panel gelap dengan gambar rangka, senada dengan halaman login -->
-    <div class="overflow-hidden rounded-xl bg-zinc-950 text-white">
-      <div class="grid items-center gap-8 px-6 pt-10 sm:px-10 lg:grid-cols-[1fr_1.1fr] lg:pt-12">
-        <div class="pb-2 lg:pb-12">
-          <span class="block h-1 w-10 animate-fade-in bg-primary-500" />
-          <h1
-            class="mt-5 animate-fade-up font-display text-5xl font-bold uppercase leading-[0.95] sm:text-6xl"
-          >
-            Katalog<br />Produk
-          </h1>
-          <p class="mt-4 max-w-md animate-fade-up text-zinc-400 [animation-delay:100ms]">
-            Baja ringan dan perlengkapan atap dari Kencana untuk setiap kebutuhan konstruksi.
-          </p>
-        </div>
-        <RoofTruss class="hidden w-full max-w-xl justify-self-end lg:block" />
+    <!-- Judul + pencarian & filter kategori -->
+    <div
+      class="flex animate-fade-up flex-col gap-4 border-b border-surface-200 pb-4 md:flex-row md:items-end md:justify-between"
+    >
+      <div>
+        <h1 class="font-display text-3xl font-bold uppercase text-surface-900">Katalog Produk</h1>
+        <p class="mt-1 text-sm text-surface-500">
+          <template v-if="meta && meta.total > 0">
+            {{ meta.from }}–{{ meta.to }} dari {{ meta.total }} produk
+          </template>
+          <template v-else>Baja ringan dan perlengkapan atap Kencana</template>
+        </p>
       </div>
-
-      <div
-        class="flex animate-fade-up flex-col gap-3 border-t border-white/10 bg-zinc-900 p-4 [animation-delay:200ms] sm:flex-row sm:px-10"
-      >
-        <IconField class="flex-1">
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <IconField class="sm:w-72">
           <InputIcon class="pi pi-search" />
           <InputText
             v-model="searchInput"
@@ -167,7 +160,7 @@ function resetFilters() {
           placeholder="Semua kategori"
           aria-label="Filter kategori"
           show-clear
-          class="sm:w-64"
+          class="sm:w-56"
         />
       </div>
     </div>
@@ -232,15 +225,6 @@ function resetFilters() {
       />
 
       <template v-else>
-        <div
-          v-if="meta"
-          class="flex items-end justify-between gap-4 border-b border-surface-200 pb-3"
-        >
-          <h2 class="font-display text-2xl font-bold uppercase text-surface-900">Semua Produk</h2>
-          <p class="text-sm text-surface-500">
-            {{ meta.from }}–{{ meta.to }} dari {{ meta.total }} produk
-          </p>
-        </div>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <ProductCard
             v-for="(product, index) in products"

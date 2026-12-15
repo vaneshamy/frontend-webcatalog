@@ -26,6 +26,14 @@ export interface Category {
 
 export type CategorySummary = Pick<Category, 'id' | 'name' | 'slug'>
 
+export interface ProductImage {
+  id: number
+  url: string
+}
+
+/** Batas gambar per produk (sama dengan ProductRequest::MAX_IMAGES di backend). */
+export const MAX_PRODUCT_IMAGES = 8
+
 export interface Product {
   id: number
   name: string
@@ -35,7 +43,10 @@ export interface Product {
   stock: number
   description: string | null
   status: ProductStatus
+  /** URL cover (= images[0]), null bila tanpa gambar. */
   image_url: string | null
+  /** Galeri terurut; indeks 0 adalah cover. */
+  images: ProductImage[]
   category: CategorySummary
   created_at: string
   updated_at: string
@@ -64,6 +75,25 @@ export interface DashboardSummary {
   total_categories: number
   status_counts: Record<ProductStatus, number>
   latest_products: Product[]
+  /** Jumlah hal yang perlu ditindaklanjuti (stok & foto hanya menghitung produk Published). */
+  attention: {
+    out_of_stock: number
+    low_stock: number
+    without_image: number
+    stale_drafts: number
+  }
+  low_stock_threshold: number
+  stale_draft_days: number
+  /** Rupiah: jumlah harga × stok produk Published. */
+  inventory_value: number
+  /** Kategori tanpa produk Published. */
+  empty_categories: CategorySummary[]
+}
+
+/** Notifikasi stok: produk Published yang stoknya habis/menipis. */
+export interface StockAlerts {
+  data: Pick<Product, 'id' | 'name' | 'stock'>[]
+  meta: { total: number; out_of_stock: number; threshold: number }
 }
 
 export interface LoginResponse {
@@ -98,11 +128,14 @@ export interface ProductPayload {
   stock: number | null
   description: string | null
   status: ProductStatus
-  /** File baru (opsional). */
-  image?: File | null
-  /** true = hapus gambar lama tanpa menggantinya. */
-  remove_image?: boolean
+  /**
+   * Susunan akhir galeri: `{ id }` = gambar lama yang dipertahankan, `{ file }` = unggahan baru.
+   * Elemen pertama menjadi cover; gambar lama yang tidak ada di sini dihapus.
+   */
+  images: ProductImageInput[]
 }
+
+export type ProductImageInput = { id: number } | { file: File }
 
 // ---- Query ----
 
@@ -116,6 +149,7 @@ export interface CatalogQuery {
 export const PRODUCT_SORT_FIELDS = ['created_at', 'name', 'price', 'stock'] as const
 export type ProductSortField = (typeof PRODUCT_SORT_FIELDS)[number]
 export type SortDirection = 'asc' | 'desc'
+export type StockFilter = 'out' | 'low'
 
 export interface AdminProductQuery {
   search?: string
@@ -123,6 +157,10 @@ export interface AdminProductQuery {
   status?: ProductStatus
   page?: number
   per_page?: number
+  /** out = stok habis, low = stok menipis. */
+  stock?: StockFilter
+  /** none = produk tanpa gambar. */
+  image?: 'none'
   /** Tanpa `sort` backend mengurutkan dari yang terbaru. */
   sort?: ProductSortField
   direction?: SortDirection

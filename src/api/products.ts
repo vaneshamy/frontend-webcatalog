@@ -59,7 +59,10 @@ export async function bulkDeleteProducts(ids: number[]): Promise<BulkActionResul
   return data
 }
 
-/** Produk selalu dikirim multipart agar gambar (opsional) ikut dalam request yang sama. */
+/**
+ * Produk selalu dikirim multipart agar gambar ikut dalam request yang sama.
+ * `image_order[]` berisi token `id:{id}` / `new:{indeks images[]}`; kosong = hapus semua gambar.
+ */
 function toFormData(payload: ProductPayload): FormData {
   const form = new FormData()
   form.append('name', payload.name)
@@ -68,7 +71,15 @@ function toFormData(payload: ProductPayload): FormData {
   form.append('stock', payload.stock?.toString() ?? '')
   form.append('description', payload.description ?? '')
   form.append('status', payload.status)
-  if (payload.image) form.append('image', payload.image)
-  if (payload.remove_image) form.append('remove_image', '1')
+  let uploadIndex = 0
+  for (const image of payload.images) {
+    if ('file' in image) {
+      form.append('images[]', image.file)
+      form.append('image_order[]', `new:${uploadIndex++}`)
+    } else {
+      form.append('image_order[]', `id:${image.id}`)
+    }
+  }
+  if (payload.images.length === 0) form.append('image_order', '')
   return form
 }
