@@ -295,7 +295,7 @@ async function submit() {
             fluid
             size="large"
             :loading="loading"
-            class="btn-shine !mt-8 hover:-translate-y-0.5"
+            class="btn-shine btn-neon !mt-8 font-semibold tracking-wide hover:-translate-y-0.5"
           />
         </form>
 
