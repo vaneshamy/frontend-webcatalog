@@ -17,10 +17,12 @@ import { createProduct, getProduct, updateProduct } from '@/api/products'
 import EmptyState from '@/components/EmptyState.vue'
 import ImageCropper from '@/components/ImageCropper.vue'
 import ProductImage from '@/components/ProductImage.vue'
+import StockAdjustDialog from '@/components/StockAdjustDialog.vue'
+import StockHistory from '@/components/StockHistory.vue'
 import { usePublishStockWarning } from '@/composables/usePublishStockWarning'
 import { STATUS_HINT, STATUS_OPTIONS, PUBLISH_REQUIRES_IMAGE_MESSAGE } from '@/lib/status'
 import { MAX_PRODUCT_IMAGES } from '@/types'
-import type { Category, ProductPayload, ProductStatus } from '@/types'
+import type { Category, Product, ProductPayload, ProductStatus } from '@/types'
 
 /** Batas file asli sebelum crop; hasil crop (JPEG ≤ 1200 px) jauh lebih kecil. */
 const MAX_SOURCE_BYTES = 10 * 1024 * 1024
@@ -52,6 +54,22 @@ const errors = ref<Partial<Record<Field, string>>>({})
 const loading = ref(true)
 const problem = ref<'not-found' | 'error' | null>(null)
 const saving = ref(false)
+
+// ---- Stok (mode ubah): diubah lewat dialog agar tercatat di riwayat ----
+const stockDialogOpen = ref(false)
+/** Naik setiap stok berubah → riwayat dimuat ulang. */
+const stockHistoryVersion = ref(0)
+const stockTarget = computed(() =>
+  stockDialogOpen.value && form.stock !== null
+    ? { id: productId.value, name: form.name, stock: form.stock }
+    : null,
+)
+
+function onStockSaved(product: Product) {
+  form.stock = product.stock
+  stockDialogOpen.value = false
+  stockHistoryVersion.value++
+}
 
 // ---- Galeri gambar ----
 /** Gambar lama (punya id) atau unggahan baru (punya file + file asli untuk crop ulang). */
@@ -194,6 +212,8 @@ async function init() {
         url: image.url,
       }))
       document.title = `Ubah ${product.name} · ${import.meta.env.VITE_APP_NAME}`
+      // Dibuka dari notifikasi stok (?ubah-stok=1) → langsung tampilkan dialog Ubah Stok.
+      stockDialogOpen.value = route.query['ubah-stok'] === '1'
     }
   } catch (err) {
     problem.value = isNotFound(err) ? 'not-found' : 'error'
@@ -220,9 +240,11 @@ function validate(): boolean {
   if (form.category_id === null) e.category_id = 'Kategori wajib dipilih.'
   if (form.price === null) e.price = 'Harga wajib diisi.'
   else if (form.price < 0) e.price = 'Harga tidak boleh negatif.'
-  if (form.stock === null) e.stock = 'Stok wajib diisi.'
-  else if (form.stock < 0) e.stock = 'Stok tidak boleh negatif.'
-  else if (!Number.isInteger(form.stock)) e.stock = 'Stok harus berupa bilangan bulat.'
+  if (!isEdit.value) {
+    if (form.stock === null) e.stock = 'Stok wajib diisi.'
+    else if (form.stock < 0) e.stock = 'Stok tidak boleh negatif.'
+    else if (!Number.isInteger(form.stock)) e.stock = 'Stok harus berupa bilangan bulat.'
+  }
   if (form.status === 'published' && gallery.value.length === 0) {
     e.image = PUBLISH_REQUIRES_IMAGE_MESSAGE
   }
@@ -241,7 +263,8 @@ async function submit() {
     name: form.name.trim(),
     category_id: form.category_id,
     price: form.price,
-    stock: form.stock,
+    // Stok hanya dikirim saat menambah produk (tercatat sebagai stok awal).
+    ...(isEdit.value ? {} : { stock: form.stock }),
     description: form.description.trim() || null,
     status: form.status,
     images: gallery.value.map((item) => ('file' in item ? { file: item.file } : { id: item.id })),
@@ -384,22 +407,44 @@ function clearError(field: Field) {
             </Message>
           </div>
           <div class="space-y-1.5">
-            <label for="stock" class="block text-sm font-medium text-surface-700">
-              Stok <span class="text-red-500">*</span>
-            </label>
-            <InputNumber
-              v-model="form.stock"
-              input-id="stock"
-              locale="id-ID"
-              :min="0"
-              :max-fraction-digits="0"
-              fluid
-              :invalid="!!errors.stock"
-              @update:model-value="clearError('stock')"
-            />
-            <Message v-if="errors.stock" severity="error" size="small" variant="simple">
-              {{ errors.stock }}
-            </Message>
+            <template v-if="isEdit">
+              <span class="block text-sm font-medium text-surface-700">Stok</span>
+              <div
+                class="flex items-center justify-between gap-2 rounded-md border border-surface-200 bg-surface-50 py-1.5 pr-1.5 pl-3"
+              >
+                <span class="font-semibold text-surface-900 tabular-nums">
+                  {{ (form.stock ?? 0).toLocaleString('id-ID') }}
+                </span>
+                <Button
+                  type="button"
+                  label="Ubah Stok"
+                  icon="pi pi-sort-alt"
+                  size="small"
+                  severity="secondary"
+                  variant="outlined"
+                  @click="stockDialogOpen = true"
+                />
+              </div>
+              <p class="text-xs text-surface-500">Setiap perubahan stok tercatat di riwayat.</p>
+            </template>
+            <template v-else>
+              <label for="stock" class="block text-sm font-medium text-surface-700">
+                Stok awal <span class="text-red-500">*</span>
+              </label>
+              <InputNumber
+                v-model="form.stock"
+                input-id="stock"
+                locale="id-ID"
+                :min="0"
+                :max-fraction-digits="0"
+                fluid
+                :invalid="!!errors.stock"
+                @update:model-value="clearError('stock')"
+              />
+              <Message v-if="errors.stock" severity="error" size="small" variant="simple">
+                {{ errors.stock }}
+              </Message>
+            </template>
           </div>
         </div>
 
@@ -421,7 +466,7 @@ function clearError(field: Field) {
         </div>
       </section>
 
-      <div class="space-y-6">
+      <div class="space-y-6 lg:row-span-2">
         <!-- Status publikasi -->
         <section class="space-y-3 rounded-xl border border-surface-200 bg-white p-5 sm:p-6">
           <h2
@@ -555,6 +600,27 @@ function clearError(field: Field) {
         </section>
       </div>
 
+      <!-- Riwayat stok (mode ubah) -->
+      <section
+        v-if="isEdit"
+        class="space-y-3 rounded-xl border border-surface-200 bg-white p-5 sm:p-6 lg:col-span-2"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-display text-xl font-bold uppercase tracking-wide text-surface-900">
+            Riwayat Stok
+          </h2>
+          <Button
+            type="button"
+            label="Ubah Stok"
+            icon="pi pi-sort-alt"
+            size="small"
+            text
+            @click="stockDialogOpen = true"
+          />
+        </div>
+        <StockHistory :product-id="productId" :version="stockHistoryVersion" />
+      </section>
+
       <div class="flex justify-end gap-2 lg:col-span-3">
         <Button
           as="router-link"
@@ -572,5 +638,11 @@ function clearError(field: Field) {
         />
       </div>
     </form>
+
+    <StockAdjustDialog
+      :product="stockTarget"
+      @close="stockDialogOpen = false"
+      @saved="onStockSaved"
+    />
   </div>
 </template>

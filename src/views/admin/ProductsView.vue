@@ -25,6 +25,7 @@ import {
 import EmptyState from '@/components/EmptyState.vue'
 import ProductImage from '@/components/ProductImage.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import StockAdjustDialog from '@/components/StockAdjustDialog.vue'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import { usePublishStockWarning } from '@/composables/usePublishStockWarning'
 import { LOW_STOCK_THRESHOLD } from '@/lib/company'
@@ -307,12 +308,23 @@ function openRowMenu(event: Event, product: Product) {
       icon: 'pi pi-pencil',
       command: () => router.push({ name: 'admin-product-edit', params: { id: product.id } }),
     },
+    { label: 'Ubah stok', icon: 'pi pi-sort-alt', command: () => (stockTarget.value = product) },
     { separator: true },
     ...statusItems,
     { separator: true },
     { label: 'Hapus', icon: 'pi pi-trash', danger: true, command: () => askDelete(product) },
   ]
   rowMenu.value?.toggle(event)
+}
+
+// ---- Ubah stok dari tabel ----
+const stockTarget = ref<Product | null>(null)
+
+async function onStockSaved(updated: Product) {
+  stockTarget.value = null
+  // Filter stok aktif → produk bisa keluar dari daftar; muat ulang. Selain itu cukup ganti barisnya.
+  if (filters.value.stock) await load()
+  else products.value = products.value.map((p) => (p.id === updated.id ? updated : p))
 }
 
 // ---- Aksi massal pada baris terpilih ----
@@ -648,6 +660,8 @@ function askDelete(product: Product) {
         </template>
       </Menu>
     </div>
+
+    <StockAdjustDialog :product="stockTarget" @close="stockTarget = null" @saved="onStockSaved" />
   </div>
 </template>
 

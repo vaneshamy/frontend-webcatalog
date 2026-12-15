@@ -122,7 +122,11 @@ async function logout() {
               <ul v-else class="max-h-80 divide-y divide-surface-100 overflow-y-auto">
                 <li v-for="item in stockAlerts.alerts.data" :key="item.id">
                   <RouterLink
-                    :to="{ name: 'admin-product-edit', params: { id: item.id } }"
+                    :to="{
+                      name: 'admin-product-edit',
+                      params: { id: item.id },
+                      query: { 'ubah-stok': '1' },
+                    }"
                     class="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-50"
                   >
                     <i

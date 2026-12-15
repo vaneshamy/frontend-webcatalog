@@ -123,7 +123,8 @@ export interface ProductPayload {
   name: string
   category_id: number | null
   price: number | null
-  stock: number | null
+  /** Hanya dikirim saat menambah produk; setelah itu stok diubah lewat mutasi stok. */
+  stock?: number | null
   description: string | null
   status: ProductStatus
   /**
@@ -134,6 +135,37 @@ export interface ProductPayload {
 }
 
 export type ProductImageInput = { id: number } | { file: File }
+
+// ---- Stok ----
+
+export type StockDirection = 'in' | 'out'
+export type StockMovementReason = 'initial' | 'restock' | 'return' | 'sold' | 'damaged' | 'opname'
+
+/** Satu baris riwayat stok. `quantity` bertanda: + masuk, − keluar. */
+export interface StockMovement {
+  id: number
+  quantity: number
+  stock_after: number
+  reason: StockMovementReason
+  reason_label: string
+  note: string | null
+  /** null = dicatat sistem (mis. stok awal dari data lama). */
+  user: { id: number; name: string } | null
+  created_at: string
+}
+
+export interface StockMovementPayload {
+  direction: StockDirection
+  quantity: number
+  reason: Exclude<StockMovementReason, 'initial'>
+  note: string | null
+}
+
+export interface StockMovementResult {
+  data: StockMovement
+  /** Produk dengan stok terbaru. */
+  product: Product
+}
 
 // ---- Query ----
 

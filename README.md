@@ -84,6 +84,7 @@ Buka **http://localhost:5173**.
 - **Perlu tindakan**: jumlah produk Published dengan stok habis, stok menipis (≤ 10), tanpa foto, serta draft lebih dari 7 hari; tiap baris membuka daftar produk yang sudah terfilter. Ditambah **nilai stok katalog**.
 - **Notifikasi stok**: ikon lonceng di header admin dengan jumlah produk Published yang stoknya habis/menipis. Saat produk dipublikasikan atau disimpan dengan stok menipis/habis, muncul peringatan (toast).
 - Filter **kondisi** di daftar produk: stok habis, stok menipis, tanpa foto.
+- **Ubah Stok**: dialog barang masuk/keluar dengan alasan, catatan, dan pratinjau "stok lama → stok baru" (merah bila stok tidak cukup). Bisa dibuka dari menu titik tiga di daftar produk, notifikasi lonceng, dan halaman ubah produk. Saat mengubah produk, kolom stok hanya-baca; halaman itu juga menampilkan **riwayat stok** (siapa, kapan, alasan, stok sesudahnya).
 - **Kategori**: tambah, lihat, ubah, hapus dengan dialog konfirmasi. Kategori yang masih punya produk ditolak dengan pesan jelas.
 - **Produk**: daftar dengan pencarian, filter kategori & status, urutkan kolom (nama, harga, stok, tanggal ditambahkan), ubah status cepat langsung dari tabel, serta form tambah/ubah.
 - **Aksi massal**: centang beberapa produk lalu ubah statusnya sekaligus (mis. Publish semua) atau hapus sekaligus.
@@ -111,6 +112,7 @@ src/
 ├── lib/            format (Rupiah, tanggal), status, toast, token (penyimpanan token)
 ├── router/         daftar route + guard requiresAuth / guestOnly
 ├── stores/         auth.ts (Pinia: token, user, login, logout), stockAlerts.ts (notifikasi stok)
+├── components/     … StockAdjustDialog (Ubah Stok), StockHistory (riwayat stok)
 ├── types/          kontrak data API (Product, Category, Paginated, ...)
 └── views/
     ├── HomeView    beranda pengunjung (preloader, kategori, produk terbaru)
