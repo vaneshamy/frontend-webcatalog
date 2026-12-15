@@ -243,37 +243,6 @@ const today = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(new
               Harga × stok dari {{ summary.status_counts.published }} produk Published.
             </p>
           </section>
-
-          <!-- Kategori kosong -->
-          <section
-            class="flex-1 animate-fade-up rounded-xl border border-surface-200 bg-white p-5 [animation-delay:360ms]"
-          >
-            <p class="text-[11px] font-semibold uppercase tracking-[0.15em] text-surface-500">
-              Kategori Kosong di Katalog
-            </p>
-            <p
-              v-if="summary.empty_categories.length === 0"
-              class="mt-3 flex items-center gap-2 text-sm text-surface-600"
-            >
-              <i class="pi pi-check-circle text-green-600" /> Semua kategori punya produk Published.
-            </p>
-            <template v-else>
-              <ul class="mt-3 flex flex-wrap gap-2">
-                <li v-for="category in summary.empty_categories" :key="category.id">
-                  <RouterLink
-                    :to="{ name: 'admin-products', query: { category_id: category.id } }"
-                    class="inline-flex items-center gap-1.5 rounded-full border border-surface-200 px-3 py-1 text-sm text-surface-700 transition-colors hover:border-primary-500 hover:text-primary-600"
-                  >
-                    <i class="pi pi-tag text-xs" />
-                    {{ category.name }}
-                  </RouterLink>
-                </li>
-              </ul>
-              <p class="mt-2 text-xs text-surface-500">
-                Belum ada produk Published, jadi kategori ini tampil kosong bagi pembeli.
-              </p>
-            </template>
-          </section>
         </div>
       </div>
 

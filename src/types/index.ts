@@ -86,8 +86,6 @@ export interface DashboardSummary {
   stale_draft_days: number
   /** Rupiah: jumlah harga × stok produk Published. */
   inventory_value: number
-  /** Kategori tanpa produk Published. */
-  empty_categories: CategorySummary[]
 }
 
 /** Notifikasi stok: produk Published yang stoknya habis/menipis. */
