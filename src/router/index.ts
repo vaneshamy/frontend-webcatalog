@@ -38,10 +38,29 @@ const router = createRouter({
       ],
     },
     {
-      path: '/login',
-      name: 'login',
-      component: () => import('@/views/auth/LoginView.vue'),
-      meta: { guestOnly: true, title: 'Login Admin' },
+      path: '/',
+      component: () => import('@/layouts/AuthLayout.vue'),
+      meta: { guestOnly: true },
+      children: [
+        {
+          path: 'login',
+          name: 'login',
+          component: () => import('@/views/auth/LoginView.vue'),
+          meta: { title: 'Login Admin' },
+        },
+        {
+          path: 'forgot-password',
+          name: 'forgot-password',
+          component: () => import('@/views/auth/ForgotPasswordView.vue'),
+          meta: { title: 'Lupa Kata Sandi' },
+        },
+        {
+          path: 'reset-password',
+          name: 'reset-password',
+          component: () => import('@/views/auth/ResetPasswordView.vue'),
+          meta: { title: 'Atur Ulang Kata Sandi' },
+        },
+      ],
     },
     {
       path: '/admin',

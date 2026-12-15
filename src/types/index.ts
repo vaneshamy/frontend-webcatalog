@@ -79,6 +79,13 @@ export interface ApiErrorBody {
 
 // ---- Payload ----
 
+export interface ResetPasswordPayload {
+  token: string
+  email: string
+  password: string
+  password_confirmation: string
+}
+
 export interface CategoryPayload {
   name: string
   description: string | null

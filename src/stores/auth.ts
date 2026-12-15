@@ -11,11 +11,11 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isLoggedIn = computed(() => token.value !== null)
 
-  async function login(email: string, password: string) {
-    const result = await authApi.login(email, password)
+  async function login(email: string, password: string, remember = false) {
+    const result = await authApi.login(email, password, remember)
     token.value = result.token
     user.value = result.user
-    tokenStorage.set(result.token)
+    tokenStorage.set(result.token, remember)
   }
 
   /** Ambil data admin bila token ada tapi user belum dimuat (mis. setelah refresh). */
