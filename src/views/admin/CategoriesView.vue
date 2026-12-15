@@ -7,6 +7,8 @@ import Dialog from 'primevue/dialog'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import InputText from 'primevue/inputtext'
+import Menu from 'primevue/menu'
+import type { MenuItem } from 'primevue/menuitem'
 import Message from 'primevue/message'
 import Tag from 'primevue/tag'
 import Textarea from 'primevue/textarea'
@@ -136,6 +138,28 @@ function askDelete(category: Category) {
     },
   })
 }
+
+// ---- Menu aksi (titik tiga) per baris; satu Menu popup dipakai bersama ----
+const rowMenu = ref<InstanceType<typeof Menu> | null>(null)
+const rowMenuItems = ref<MenuItem[]>([])
+
+function openRowMenu(event: Event, category: Category) {
+  const hasProducts = category.products_count > 0
+  rowMenuItems.value = [
+    { label: 'Ubah', icon: 'pi pi-pencil', command: () => openEdit(category) },
+    { separator: true },
+    {
+      label: 'Hapus',
+      icon: 'pi pi-trash',
+      danger: true,
+      // Kategori yang masih punya produk tidak bisa dihapus (backend juga menolak, 409).
+      disabled: hasProducts,
+      hint: hasProducts ? `Masih ada ${category.products_count} produk` : undefined,
+      command: () => askDelete(category),
+    },
+  ]
+  rowMenu.value?.toggle(event)
+}
 </script>
 
 <template>
@@ -198,32 +222,34 @@ function askDelete(category: Category) {
             <Tag :value="`${data.products_count} produk`" severity="secondary" />
           </template>
         </Column>
-        <Column header="Aksi" class="w-28">
+        <Column header-class="w-14" body-class="text-right">
+          <template #header><span class="sr-only">Aksi</span></template>
           <template #body="{ data }">
-            <div class="flex gap-1">
-              <Button
-                v-tooltip.top="'Ubah'"
-                icon="pi pi-pencil"
-                text
-                rounded
-                severity="secondary"
-                :aria-label="`Ubah ${data.name}`"
-                @click="openEdit(data)"
-              />
-              <Button
-                v-tooltip.top="'Hapus'"
-                icon="pi pi-trash"
-                text
-                rounded
-                severity="danger"
-                :loading="deletingId === data.id"
-                :aria-label="`Hapus ${data.name}`"
-                @click="askDelete(data)"
-              />
-            </div>
+            <Button
+              icon="pi pi-ellipsis-v"
+              text
+              rounded
+              severity="secondary"
+              aria-haspopup="true"
+              :loading="deletingId === data.id"
+              :aria-label="`Aksi untuk ${data.name}`"
+              @click="openRowMenu($event, data)"
+            />
           </template>
         </Column>
       </DataTable>
+
+      <Menu ref="rowMenu" :model="rowMenuItems" popup>
+        <template #item="{ item, props }">
+          <a v-bind="props.action" :class="{ '!text-red-600': item.danger && !item.disabled }">
+            <i :class="[item.icon, { '!text-red-600': item.danger && !item.disabled }]" />
+            <span>
+              {{ item.label }}
+              <span v-if="item.hint" class="block text-xs text-surface-400">{{ item.hint }}</span>
+            </span>
+          </a>
+        </template>
+      </Menu>
     </div>
 
     <Dialog
