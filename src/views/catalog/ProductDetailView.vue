@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Button from 'primevue/button'
 import InputNumber from 'primevue/inputnumber'
@@ -12,10 +12,12 @@ import { isNotFound } from '@/api/http'
 import EmptyState from '@/components/EmptyState.vue'
 import ProductCard from '@/components/ProductCard.vue'
 import ProductImage from '@/components/ProductImage.vue'
+import { useScrollSpy } from '@/composables/useScrollSpy'
 import { COMPANY, LOW_STOCK_THRESHOLD, whatsappUrl } from '@/lib/company'
 import { formatRupiah } from '@/lib/format'
 import { buildOrderMessage } from '@/lib/orderMessage'
 import { useCartStore } from '@/stores/cart'
+import { useUiStore } from '@/stores/ui'
 import type { Product } from '@/types'
 
 const route = useRoute()
@@ -113,6 +115,81 @@ function addToCart() {
   })
 }
 
+// ---- Menu section sticky ----
+interface PageSection {
+  id: string
+  label: string
+}
+
+/** Section di bawah kotak beli, berurutan; bagian baru (mis. spesifikasi) cukup ditambahkan di sini. */
+const sections = computed<PageSection[]>(() => {
+  if (!product.value) return []
+  const list: PageSection[] = [{ id: 'deskripsi', label: 'Deskripsi' }]
+  if (related.value.length > 0) list.push({ id: 'produk-serupa', label: 'Produk Serupa' })
+  return list
+})
+
+/** Header (64px) + pita menu section (±80px) + jarak; sama dengan scroll-mt-38 pada tiap section. */
+const SECTION_OFFSET = 152
+const activeSection = useScrollSpy(() => sections.value.map((s) => s.id), SECTION_OFFSET)
+
+function goToSection(id: string) {
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  document
+    .getElementById(id)
+    ?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+}
+
+// ---- Tombol beli ringkas: muncul setelah kotak beli ter-scroll lewat ----
+const orderBox = ref<HTMLElement | null>(null)
+const orderBoxPassed = ref(false)
+const footerInView = ref(false)
+const isMobile = ref(false)
+
+watch(orderBox, (el, _old, onCleanup) => {
+  orderBoxPassed.value = false
+  if (!el) return
+  // Margin atas = tinggi header sticky, agar kotak yang tertutup header dianggap sudah lewat.
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      orderBoxPassed.value = !entry!.isIntersecting && entry!.boundingClientRect.top < 0
+    },
+    { rootMargin: '-64px 0px 0px 0px' },
+  )
+  observer.observe(el)
+  onCleanup(() => observer.disconnect())
+})
+
+const mobileQuery = window.matchMedia('(max-width: 767px)')
+const syncMobile = () => (isMobile.value = mobileQuery.matches)
+let footerObserver: IntersectionObserver | null = null
+
+onMounted(() => {
+  syncMobile()
+  mobileQuery.addEventListener('change', syncMobile)
+  // Bar bawah disembunyikan saat footer terlihat agar tidak menutupi isinya.
+  const footer = document.querySelector('footer')
+  if (footer) {
+    footerObserver = new IntersectionObserver(([entry]) => {
+      footerInView.value = entry!.isIntersecting
+    })
+    footerObserver.observe(footer)
+  }
+})
+
+/** Bar beli di bawah layar khusus mobile; di desktop tombol ringkas ada di menu section. */
+const mobileBuyBar = computed(
+  () => !!product.value && isMobile.value && orderBoxPassed.value && !footerInView.value,
+)
+const ui = useUiStore()
+watch(mobileBuyBar, (shown) => (ui.buyBarActive = shown))
+
+onUnmounted(() => {
+  mobileQuery.removeEventListener('change', syncMobile)
+  footerObserver?.disconnect()
+  ui.buyBarActive = false
+})
+
 const assurances = [
   { icon: 'pi pi-verified', text: `Produk resmi KENCANA, teruji sejak ${COMPANY.since}` },
   { icon: 'pi pi-shield', text: 'Mengacu standar SNI' },
@@ -122,15 +199,32 @@ const assurances = [
 
 <template>
   <section class="space-y-6">
-    <RouterLink
-      :to="{ name: 'catalog' }"
-      class="group inline-flex items-center gap-2 text-sm font-medium text-surface-600 transition-colors hover:text-primary"
-    >
-      <i
-        class="pi pi-arrow-left text-xs transition-transform duration-200 group-hover:-translate-x-1"
-      />
-      Kembali ke katalog
-    </RouterLink>
+    <nav aria-label="Breadcrumb" class="text-sm">
+      <ol class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-surface-500">
+        <li>
+          <RouterLink :to="{ name: 'catalog' }" class="transition-colors hover:text-primary">
+            Katalog
+          </RouterLink>
+        </li>
+        <template v-if="product">
+          <li class="flex items-center gap-2">
+            <i class="pi pi-angle-right text-xs text-surface-400" aria-hidden="true" />
+            <RouterLink
+              :to="{ name: 'catalog', query: { category: product.category.slug } }"
+              class="transition-colors hover:text-primary"
+            >
+              {{ product.category.name }}
+            </RouterLink>
+          </li>
+          <li class="flex min-w-0 items-center gap-2">
+            <i class="pi pi-angle-right text-xs text-surface-400" aria-hidden="true" />
+            <span aria-current="page" class="max-w-64 truncate font-medium text-surface-900">
+              {{ product.name }}
+            </span>
+          </li>
+        </template>
+      </ol>
+    </nav>
 
     <div
       v-if="loading"
@@ -221,6 +315,18 @@ const assurances = [
           <p class="font-display text-4xl font-bold text-primary-600">
             {{ formatRupiah(product.price) }}
           </p>
+          <p v-if="product.description" class="line-clamp-3 leading-relaxed text-surface-600">
+            {{ product.description }}
+          </p>
+          <button
+            v-if="product.description"
+            type="button"
+            class="group inline-flex items-center gap-1.5 text-sm font-semibold text-primary-600"
+            @click="goToSection('deskripsi')"
+          >
+            Baca selengkapnya
+            <i class="pi pi-arrow-down text-xs transition-transform group-hover:translate-y-0.5" />
+          </button>
         </div>
 
         <div
@@ -246,6 +352,7 @@ const assurances = [
 
         <!-- Kotak pemesanan -->
         <div
+          ref="orderBox"
           class="animate-fade-up rounded-xl border border-surface-200 bg-white p-5 [animation-delay:250ms]"
         >
           <template v-if="inStock">
@@ -336,46 +443,144 @@ const assurances = [
             </li>
           </ul>
         </div>
+      </div>
+    </article>
 
-        <div class="animate-fade-up border-t border-surface-200 pt-5 [animation-delay:300ms]">
-          <h2 class="mb-3 font-display text-xl font-bold uppercase tracking-wide text-surface-900">
-            Deskripsi
-          </h2>
+    <!-- Bagian bawah: menu sticky + section; menu berhenti menempel di akhir pembungkus ini -->
+    <div v-if="product && !loading" class="space-y-10 pt-1">
+      <!-- Pita sewarna latar menutupi celah antara header dan menu saat menempel -->
+      <div
+        class="sticky top-16 z-20 -mx-4 bg-surface-50/95 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6"
+      >
+        <nav
+          aria-label="Bagian halaman produk"
+          class="rounded-xl border border-surface-200 bg-white px-4 shadow-sm sm:px-5"
+        >
+          <div class="flex h-14 items-center gap-4">
+            <ul class="flex h-full min-w-0 items-stretch gap-6 overflow-x-auto">
+              <li v-for="section in sections" :key="section.id" class="flex">
+                <button
+                  type="button"
+                  class="relative whitespace-nowrap text-sm font-semibold transition-colors"
+                  :class="
+                    activeSection === section.id
+                      ? 'text-surface-900'
+                      : 'text-surface-500 hover:text-surface-800'
+                  "
+                  :aria-current="activeSection === section.id ? 'location' : undefined"
+                  @click="goToSection(section.id)"
+                >
+                  {{ section.label }}
+                  <span
+                    class="absolute inset-x-0 bottom-0 h-0.5 origin-left rounded-full bg-primary-500 transition-transform duration-300"
+                    :class="activeSection === section.id ? 'scale-x-100' : 'scale-x-0'"
+                  />
+                </button>
+              </li>
+            </ul>
+
+            <!-- Tombol beli ringkas (desktop) setelah kotak beli ter-scroll lewat -->
+            <div
+              class="ml-auto hidden items-center gap-4 transition-[opacity,translate] duration-300 md:flex"
+              :class="
+                orderBoxPassed ? 'opacity-100' : 'pointer-events-none translate-y-1 opacity-0'
+              "
+              :inert="!orderBoxPassed || undefined"
+            >
+              <span class="text-right leading-tight">
+                <span class="block max-w-60 truncate text-xs text-surface-500">
+                  {{ product.name }}
+                </span>
+                <span class="font-display text-xl font-bold text-primary-600">
+                  {{ formatRupiah(product.price) }}
+                </span>
+              </span>
+              <Button
+                as="a"
+                :href="orderUrl"
+                target="_blank"
+                rel="noopener"
+                :label="inStock ? 'Pesan via WhatsApp' : 'Tanyakan Ketersediaan'"
+                icon="pi pi-whatsapp"
+                size="small"
+                class="btn-shine btn-neon"
+              />
+            </div>
+          </div>
+        </nav>
+      </div>
+
+      <section id="deskripsi" class="scroll-mt-38 space-y-4">
+        <h2 class="font-display text-3xl font-bold uppercase text-surface-900">Deskripsi</h2>
+        <div class="rounded-xl border border-surface-200 bg-white p-6 sm:p-8">
           <p
             v-if="product.description"
-            class="whitespace-pre-line leading-relaxed text-surface-600"
+            class="max-w-3xl whitespace-pre-line leading-relaxed text-surface-600"
           >
             {{ product.description }}
           </p>
           <p v-else class="italic text-surface-400">Belum ada deskripsi.</p>
         </div>
-      </div>
-    </article>
+      </section>
 
-    <section
-      v-if="product && related.length > 0"
-      class="space-y-5 border-t border-surface-200 pt-8"
-    >
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <h2 class="font-display text-3xl font-bold uppercase text-surface-900">
-          Produk lain di {{ product.category.name }}
-        </h2>
-        <RouterLink
-          :to="{ name: 'catalog', query: { category: product.category.slug } }"
-          class="text-sm font-semibold text-surface-600 transition-colors hover:text-primary-500"
-        >
-          Lihat semua <i class="pi pi-arrow-right ml-1 text-xs" />
-        </RouterLink>
+      <section v-if="related.length > 0" id="produk-serupa" class="scroll-mt-38 space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <h2 class="font-display text-3xl font-bold uppercase text-surface-900">
+            Produk lain di {{ product.category.name }}
+          </h2>
+          <RouterLink
+            :to="{ name: 'catalog', query: { category: product.category.slug } }"
+            class="text-sm font-semibold text-surface-600 transition-colors hover:text-primary-500"
+          >
+            Lihat semua <i class="pi pi-arrow-right ml-1 text-xs" />
+          </RouterLink>
+        </div>
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <ProductCard
+            v-for="(item, index) in related"
+            :key="item.id"
+            :product="item"
+            class="stagger animate-fade-up"
+            :style="{ '--i': index }"
+          />
+        </div>
+      </section>
+    </div>
+
+    <!-- Bar beli di bawah layar (mobile) setelah kotak beli ter-scroll lewat -->
+    <Teleport to="body">
+      <div
+        v-if="product"
+        class="fixed inset-x-0 bottom-0 z-30 border-t border-surface-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(0_0_0/0.08)] backdrop-blur-md transition-transform duration-300 ease-out md:hidden"
+        :class="mobileBuyBar ? 'translate-y-0' : 'translate-y-full'"
+        :inert="!mobileBuyBar || undefined"
+      >
+        <div class="flex items-center gap-3">
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-xs text-surface-500">{{ product.name }}</p>
+            <p class="font-display text-xl font-bold leading-tight text-primary-600">
+              {{ formatRupiah(product.price) }}
+            </p>
+          </div>
+          <Button
+            v-if="inStock"
+            icon="pi pi-cart-plus"
+            severity="secondary"
+            variant="outlined"
+            aria-label="Tambah ke keranjang"
+            @click="addToCart"
+          />
+          <Button
+            as="a"
+            :href="orderUrl"
+            target="_blank"
+            rel="noopener"
+            :label="inStock ? 'Pesan' : 'Tanya Stok'"
+            icon="pi pi-whatsapp"
+            class="btn-shine btn-neon"
+          />
+        </div>
       </div>
-      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <ProductCard
-          v-for="(item, index) in related"
-          :key="item.id"
-          :product="item"
-          class="stagger animate-fade-up"
-          :style="{ '--i': index }"
-        />
-      </div>
-    </section>
+    </Teleport>
   </section>
 </template>

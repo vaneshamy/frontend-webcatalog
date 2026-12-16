@@ -310,7 +310,7 @@ watch(
       </div>
     </footer>
 
-    <WhatsAppWidget :visible="!ui.heroIntroActive" />
+    <WhatsAppWidget :visible="!ui.heroIntroActive && !ui.buyBarActive" />
   </div>
 </template>
 

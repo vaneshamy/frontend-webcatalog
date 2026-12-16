@@ -5,6 +5,8 @@ import { defineStore } from 'pinia'
 export const useUiStore = defineStore('ui', () => {
   /** True selama hero beranda belum memunculkan kontennya; tombol WhatsApp melayang disembunyikan. */
   const heroIntroActive = ref(false)
+  /** True selama bar beli di bawah layar (detail produk, mobile) tampil; tombol WhatsApp melayang mengalah. */
+  const buyBarActive = ref(false)
 
-  return { heroIntroActive }
+  return { heroIntroActive, buyBarActive }
 })
