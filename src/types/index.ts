@@ -34,6 +34,18 @@ export interface ProductImage {
 /** Batas gambar per produk (sama dengan ProductRequest::MAX_IMAGES di backend). */
 export const MAX_PRODUCT_IMAGES = 8
 
+/** Batas baris spesifikasi & spesifikasi kunci (sama dengan ProductRequest di backend). */
+export const MAX_PRODUCT_SPECS = 20
+export const MAX_KEY_SPECS = 4
+
+/** Satu baris spesifikasi, mis. "Ketebalan" = "0.75 mm". */
+export interface ProductSpec {
+  label: string
+  value: string
+  /** Spesifikasi kunci: chip di kartu katalog & angka besar di detail produk. */
+  is_key: boolean
+}
+
 export interface Product {
   id: number
   name: string
@@ -47,6 +59,8 @@ export interface Product {
   image_url: string | null
   /** Galeri terurut; indeks 0 adalah cover. */
   images: ProductImage[]
+  /** Terurut; disertakan pada daftar & detail produk (admin dan katalog). */
+  specs?: ProductSpec[]
   category: CategorySummary
   created_at: string
   updated_at: string
@@ -138,6 +152,8 @@ export interface ProductPayload {
    * Elemen pertama menjadi cover; gambar lama yang tidak ada di sini dihapus.
    */
   images: ProductImageInput[]
+  /** Daftar lengkap berurutan; menggantikan spesifikasi lama (kosong = hapus semua). */
+  specs: ProductSpec[]
 }
 
 export type ProductImageInput = { id: number } | { file: File }

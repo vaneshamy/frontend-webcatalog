@@ -221,6 +221,41 @@ function onStockSaved(updated: Product) {
           </dl>
 
           <section class="rounded-xl border border-surface-200 bg-white p-5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-semibold text-surface-900">Spesifikasi</h3>
+              <RouterLink
+                :to="{ name: 'admin-product-edit', params: { id: product.id } }"
+                class="text-sm font-medium text-primary-600 hover:underline"
+              >
+                Ubah
+              </RouterLink>
+            </div>
+            <dl v-if="product.specs?.length" class="mt-2 divide-y divide-surface-100 text-sm">
+              <div
+                v-for="spec in product.specs"
+                :key="spec.label"
+                class="flex items-baseline justify-between gap-4 py-2"
+              >
+                <dt class="flex items-center gap-2 text-surface-500">
+                  {{ spec.label }}
+                  <span
+                    v-if="spec.is_key"
+                    class="rounded bg-primary-50 px-1.5 text-[10px] font-semibold text-primary-700"
+                  >
+                    Kunci
+                  </span>
+                </dt>
+                <dd class="text-right font-medium break-words text-surface-900">
+                  {{ spec.value }}
+                </dd>
+              </div>
+            </dl>
+            <p v-else class="mt-2 text-sm text-surface-400">
+              Belum ada spesifikasi. Bagian spesifikasi baru tampil di katalog setelah diisi.
+            </p>
+          </section>
+
+          <section class="rounded-xl border border-surface-200 bg-white p-5">
             <h3 class="text-sm font-semibold text-surface-900">Deskripsi</h3>
             <p
               v-if="product.description"

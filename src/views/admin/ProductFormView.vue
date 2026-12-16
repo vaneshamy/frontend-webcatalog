@@ -17,9 +17,18 @@ import { createProduct, getProduct, updateProduct } from '@/api/products'
 import EmptyState from '@/components/EmptyState.vue'
 import ImageCropper from '@/components/ImageCropper.vue'
 import ProductImage from '@/components/ProductImage.vue'
+import ProductSpecsEditor from '@/components/ProductSpecsEditor.vue'
 import StockAdjustDialog from '@/components/StockAdjustDialog.vue'
 import StockHistory from '@/components/StockHistory.vue'
 import { usePublishStockWarning } from '@/composables/usePublishStockWarning'
+import {
+  createSpecRow,
+  hasSpecErrors,
+  specErrorsFromServer,
+  validateSpecRows,
+  type SpecErrors,
+  type SpecRow,
+} from '@/lib/productSpecs'
 import { STATUS_HINT, STATUS_OPTIONS } from '@/lib/status'
 import { MAX_PRODUCT_IMAGES } from '@/types'
 import type { Category, Product, ProductPayload, ProductStatus } from '@/types'
@@ -54,6 +63,10 @@ const errors = ref<Partial<Record<Field, string>>>({})
 const loading = ref(true)
 const problem = ref<'not-found' | 'error' | null>(null)
 const saving = ref(false)
+
+// ---- Spesifikasi ----
+const specRows = ref<SpecRow[]>([])
+const specErrors = ref<SpecErrors>({ rows: {} })
 
 // ---- Stok (mode ubah): diubah lewat dialog agar tercatat di riwayat ----
 const stockDialogOpen = ref(false)
@@ -181,6 +194,8 @@ async function init() {
   loading.value = true
   problem.value = null
   errors.value = {}
+  specRows.value = []
+  specErrors.value = { rows: {} }
   resetGallery()
   Object.assign(form, {
     name: '',
@@ -206,6 +221,7 @@ async function init() {
         description: product.description ?? '',
         status: product.status,
       })
+      specRows.value = (product.specs ?? []).map(createSpecRow)
       gallery.value = product.images.map((image) => ({
         key: `id-${image.id}`,
         id: image.id,
@@ -244,7 +260,8 @@ function validate(): boolean {
     else if (!Number.isInteger(form.stock)) e.stock = 'Stok harus berupa bilangan bulat.'
   }
   errors.value = e
-  return Object.keys(e).length === 0
+  specErrors.value = validateSpecRows(specRows.value)
+  return Object.keys(e).length === 0 && !hasSpecErrors(specErrors.value)
 }
 
 async function submit() {
@@ -263,6 +280,11 @@ async function submit() {
     description: form.description.trim() || null,
     status: form.status,
     images: gallery.value.map((item) => ('file' in item ? { file: item.file } : { id: item.id })),
+    specs: specRows.value.map(({ label, value, is_key }) => ({
+      label: label.trim(),
+      value: value.trim(),
+      is_key,
+    })),
   }
   try {
     if (isEdit.value) {
@@ -281,6 +303,7 @@ async function submit() {
     // Error gambar dari server (images, images.N, image_order) ditampilkan di satu tempat.
     const imageKey = Object.keys(fieldErrors).find((key) => key.startsWith('image'))
     errors.value = { ...fieldErrors, ...(imageKey ? { image: fieldErrors[imageKey] } : {}) }
+    specErrors.value = specErrorsFromServer(fieldErrors, specRows.value)
   } finally {
     saving.value = false
   }
@@ -461,7 +484,13 @@ function clearError(field: Field) {
         </div>
       </section>
 
-      <div class="space-y-6 lg:row-span-2">
+      <ProductSpecsEditor
+        v-model="specRows"
+        v-model:errors="specErrors"
+        class="animate-fade-up [animation-delay:60ms] lg:col-span-2"
+      />
+
+      <div class="space-y-6" :class="isEdit ? 'lg:row-span-3' : 'lg:row-span-2'">
         <!-- Status publikasi -->
         <section class="space-y-3 rounded-xl border border-surface-200 bg-white p-5 sm:p-6">
           <h2

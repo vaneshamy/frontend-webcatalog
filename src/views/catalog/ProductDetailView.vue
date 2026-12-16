@@ -10,6 +10,7 @@ import { useToast } from 'primevue/usetoast'
 import { getCatalogProduct, getCatalogProducts } from '@/api/catalog'
 import { isNotFound } from '@/api/http'
 import EmptyState from '@/components/EmptyState.vue'
+import KeySpecChips from '@/components/KeySpecChips.vue'
 import ProductCard from '@/components/ProductCard.vue'
 import ProductImage from '@/components/ProductImage.vue'
 import { useScrollSpy } from '@/composables/useScrollSpy'
@@ -115,6 +116,18 @@ function addToCart() {
   })
 }
 
+// ---- Spesifikasi ----
+const specs = computed(() => product.value?.specs ?? [])
+const keySpecs = computed(() => specs.value.filter((spec) => spec.is_key))
+/** Kolom grid angka besar di layar lebar mengikuti jumlah spesifikasi kunci (maks. 4). */
+const KEY_SPEC_COLUMNS = [
+  '',
+  'lg:grid-cols-1',
+  'lg:grid-cols-2',
+  'lg:grid-cols-3',
+  'lg:grid-cols-4',
+]
+
 // ---- Menu section sticky ----
 interface PageSection {
   id: string
@@ -125,6 +138,7 @@ interface PageSection {
 const sections = computed<PageSection[]>(() => {
   if (!product.value) return []
   const list: PageSection[] = [{ id: 'deskripsi', label: 'Deskripsi' }]
+  if (specs.value.length > 0) list.push({ id: 'spesifikasi', label: 'Spesifikasi' })
   if (related.value.length > 0) list.push({ id: 'produk-serupa', label: 'Produk Serupa' })
   return list
 })
@@ -312,6 +326,7 @@ const assurances = [
           >
             {{ product.name }}
           </h1>
+          <KeySpecChips :specs="product.specs" :limit="4" />
           <p class="font-display text-4xl font-bold text-primary-600">
             {{ formatRupiah(product.price) }}
           </p>
@@ -520,6 +535,51 @@ const assurances = [
             {{ product.description }}
           </p>
           <p v-else class="italic text-surface-400">Belum ada deskripsi.</p>
+        </div>
+      </section>
+
+      <section v-if="specs.length > 0" id="spesifikasi" class="scroll-mt-38 space-y-4">
+        <h2 class="font-display text-3xl font-bold uppercase text-surface-900">Spesifikasi</h2>
+        <div class="overflow-hidden rounded-xl border border-surface-200 bg-white">
+          <!-- Spesifikasi kunci: angka besar; garis pemisah dari gap-px di atas latar abu -->
+          <dl
+            v-if="keySpecs.length > 0"
+            class="grid gap-px border-b border-surface-200 bg-surface-100"
+            :class="[
+              keySpecs.length === 1 ? 'grid-cols-1' : 'grid-cols-2',
+              KEY_SPEC_COLUMNS[keySpecs.length],
+            ]"
+          >
+            <div
+              v-for="(spec, index) in keySpecs"
+              :key="spec.label"
+              class="flex flex-col gap-2 bg-white px-4 py-6 text-center sm:px-6"
+              :class="{
+                'col-span-2 lg:col-span-1':
+                  keySpecs.length > 1 && index === keySpecs.length - 1 && index % 2 === 0,
+              }"
+            >
+              <dt class="text-[11px] font-semibold uppercase tracking-[0.15em] text-surface-500">
+                {{ spec.label }}
+              </dt>
+              <dd
+                class="font-display text-3xl font-bold leading-tight break-words text-primary-600 sm:text-4xl"
+              >
+                {{ spec.value }}
+              </dd>
+            </div>
+          </dl>
+          <!-- Semua spesifikasi -->
+          <dl class="divide-y divide-surface-100">
+            <div
+              v-for="spec in specs"
+              :key="spec.label"
+              class="grid gap-1 px-5 py-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] sm:items-baseline sm:gap-6 sm:px-8"
+            >
+              <dt class="text-sm text-surface-500">{{ spec.label }}</dt>
+              <dd class="font-medium break-words text-surface-900">{{ spec.value }}</dd>
+            </div>
+          </dl>
         </div>
       </section>
 

@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import Tag from 'primevue/tag'
 
+import KeySpecChips from '@/components/KeySpecChips.vue'
 import ProductImage from '@/components/ProductImage.vue'
 import { formatRupiah } from '@/lib/format'
 import type { Product } from '@/types'
@@ -130,6 +131,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       >
         {{ product.name }}
       </h3>
+      <KeySpecChips :specs="product.specs" :limit="2" class="mt-2" />
       <div class="mt-auto flex items-end justify-between gap-2 pt-4">
         <p class="font-display text-2xl font-bold text-surface-900">
           {{ formatRupiah(product.price) }}

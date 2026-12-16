@@ -81,5 +81,12 @@ function toFormData(payload: ProductPayload): FormData {
     }
   }
   if (payload.images.length === 0) form.append('image_order', '')
+  payload.specs.forEach((spec, index) => {
+    form.append(`specs[${index}][label]`, spec.label)
+    form.append(`specs[${index}][value]`, spec.value)
+    form.append(`specs[${index}][is_key]`, spec.is_key ? '1' : '0')
+  })
+  // FormData tidak bisa mengirim array kosong; string kosong = hapus semua spesifikasi.
+  if (payload.specs.length === 0) form.append('specs', '')
   return form
 }

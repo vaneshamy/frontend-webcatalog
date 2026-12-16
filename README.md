@@ -71,9 +71,11 @@ Buka **http://localhost:5173**.
 - Halaman detail produk; produk Draft/Archived yang dibuka lewat URL menampilkan "Produk tidak ditemukan".
 - **Pesan via WhatsApp** dari halaman detail: pilih jumlah (maks. stok), lihat perkiraan total, lalu pesan dengan pesan WhatsApp yang terisi otomatis (produk, jumlah, harga, link). Stok habis → tombol "Tanyakan Ketersediaan"; stok ≤ 10 ditandai "Stok terbatas".
 - Produk lain dari kategori yang sama di bawah detail produk.
-- Detail produk diawali breadcrumb `Katalog / Kategori / Produk`. Di bawah kotak beli ada menu bagian (Deskripsi, Produk Serupa) yang menempel saat di-scroll dan menandai bagian yang sedang dibaca. Setelah kotak beli terlewati, harga dan tombol WhatsApp tetap tersedia: di menu itu (desktop) atau di bar bawah layar (mobile).
+- Detail produk diawali breadcrumb `Katalog / Kategori / Produk`. Di bawah kotak beli ada menu bagian (Deskripsi, Spesifikasi, Produk Serupa) yang menempel saat di-scroll dan menandai bagian yang sedang dibaca. Setelah kotak beli terlewati, harga dan tombol WhatsApp tetap tersedia: di menu itu (desktop) atau di bar bawah layar (mobile).
 - Saat kartu produk disorot, gambarnya **bergeser otomatis** ke gambar lain (selain cover) lalu kembali ke cover saat kursor keluar. Gambar tambahan baru dimuat setelah kartu disorot.
 - Detail produk menampilkan galeri: gambar besar + thumbnail untuk berpindah gambar.
+- **Spesifikasi produk**: spesifikasi kunci tampil sebagai chip di kartu katalog (2) dan di bawah nama produk (4). Bagian Spesifikasi di detail produk menampilkan spesifikasi kunci sebagai angka besar dan semua spesifikasi dalam tabel. Bagian ini disembunyikan bila produk belum punya spesifikasi.
+- **Form produk admin**: bagian Spesifikasi berisi baris label + nilai yang bisa ditambah (termasuk pintasan label umum), diurutkan naik/turun, dihapus, dan ditandai **Kunci** (maksimal 4). Validasinya sama dengan backend: wajib diisi, label tidak kembar, maksimal 20 baris. Detail produk admin ikut menampilkan spesifikasinya.
 - Badge **Stok habis**, placeholder bila produk tidak punya gambar.
 
 ### Admin dashboard
