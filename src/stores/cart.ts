@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 
-import type { Product } from '@/types'
+import { DEFAULT_UNIT, type Product } from '@/types'
 
 /**
  * Satu baris keranjang = satu produk dengan satu pilihan varian. Data produk disalin agar
@@ -16,6 +16,7 @@ export interface CartItem {
   categoryName: string
   imageUrl: string | null
   price: number
+  unit: string
   stock: number
   quantity: number
   /** Ikut dikirim saat "Pesan via WhatsApp". */
@@ -40,7 +41,8 @@ function isCartItem(value: unknown): value is CartItem {
     typeof item.stock === 'number' &&
     typeof item.quantity === 'number' &&
     typeof item.selected === 'boolean' &&
-    (item.variant === undefined || typeof item.variant === 'string')
+    (item.variant === undefined || typeof item.variant === 'string') &&
+    (item.unit === undefined || typeof item.unit === 'string')
   )
 }
 
@@ -48,9 +50,15 @@ function isCartItem(value: unknown): value is CartItem {
 function readStorage(): CartItem[] {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
-    // Keranjang versi lama belum punya `variant`.
+    // Keranjang versi lama belum punya `variant` / `unit`.
     return Array.isArray(parsed)
-      ? parsed.filter(isCartItem).map((item) => ({ ...item, variant: item.variant ?? '' }))
+      ? parsed
+          .filter(isCartItem)
+          .map((item) => ({
+            ...item,
+            variant: item.variant ?? '',
+            unit: item.unit ?? DEFAULT_UNIT,
+          }))
       : []
   } catch {
     return []
@@ -89,6 +97,7 @@ export const useCartStore = defineStore('cart', () => {
       categoryName: product.category.name,
       imageUrl: product.image_url,
       price: product.price,
+      unit: product.unit,
       stock: product.stock,
     }
   }

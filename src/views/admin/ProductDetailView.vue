@@ -209,6 +209,9 @@ function onStockSaved(updated: Product) {
               <dt class="text-xs text-surface-500">Harga</dt>
               <dd class="mt-1 font-display text-2xl font-bold text-surface-900">
                 {{ formatRupiah(product.price) }}
+                <span class="font-sans text-xs font-normal text-surface-500">
+                  / {{ product.unit }}
+                </span>
               </dd>
             </div>
             <div class="rounded-lg border border-surface-200 bg-white p-4">
@@ -216,6 +219,9 @@ function onStockSaved(updated: Product) {
               <dd class="mt-1 flex flex-wrap items-baseline gap-2">
                 <span class="font-display text-2xl font-bold text-surface-900 tabular-nums">
                   {{ product.stock.toLocaleString('id-ID') }}
+                  <span class="font-sans text-xs font-normal text-surface-500">
+                    {{ product.unit }}
+                  </span>
                 </span>
                 <span
                   class="rounded-full px-2 py-0.5 text-[11px] font-semibold"

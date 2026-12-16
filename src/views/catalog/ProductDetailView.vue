@@ -4,7 +4,6 @@ import { useRoute } from 'vue-router'
 import Button from 'primevue/button'
 import InputNumber from 'primevue/inputnumber'
 import Skeleton from 'primevue/skeleton'
-import Tag from 'primevue/tag'
 import { useToast } from 'primevue/usetoast'
 
 import { getCatalogProduct, getCatalogProducts } from '@/api/catalog'
@@ -15,7 +14,7 @@ import ProductCard from '@/components/ProductCard.vue'
 import ProductImage from '@/components/ProductImage.vue'
 import { COMPANY, LOW_STOCK_THRESHOLD, whatsappUrl } from '@/lib/company'
 import { formatRupiah } from '@/lib/format'
-import { buildOrderMessage } from '@/lib/orderMessage'
+import { buildOrderMessage, formatQuantity } from '@/lib/orderMessage'
 import { describeVariantChoice } from '@/lib/productVariants'
 import { cartLineKey, useCartStore } from '@/stores/cart'
 import { useUiStore } from '@/stores/ui'
@@ -55,6 +54,12 @@ const variantChoice = computed(() =>
 function imageIndexOf(imageId: number | null): number {
   if (imageId === null) return -1
   return product.value?.images.findIndex((image) => image.id === imageId) ?? -1
+}
+
+/** Geser galeri (tombol panah); berputar di ujung. */
+function stepImage(delta: -1 | 1) {
+  const count = product.value?.images.length ?? 0
+  if (count > 1) activeImage.value = (activeImage.value + delta + count) % count
 }
 
 /** Model yang punya foto langsung ditampilkan di galeri. */
@@ -145,6 +150,7 @@ const orderUrl = computed(() => {
         name: item.name,
         quantity: quantity.value,
         price: item.price,
+        unit: item.unit,
         variant: variantChoice.value,
       },
     ]),
@@ -244,9 +250,9 @@ onUnmounted(() => {
 })
 
 const assurances = [
-  { icon: 'pi pi-verified', text: `Produk resmi KENCANA, teruji sejak ${COMPANY.since}` },
-  { icon: 'pi pi-shield', text: 'Mengacu standar SNI' },
-  { icon: 'pi pi-whatsapp', text: `Konsultasi lewat Halo KENCANA ${COMPANY.whatsappDisplay}` },
+  { icon: 'pi pi-verified', title: 'Produk resmi', text: `Teruji sejak ${COMPANY.since}` },
+  { icon: 'pi pi-shield', title: 'Standar SNI', text: 'Mutu terukur' },
+  { icon: 'pi pi-whatsapp', title: 'Konsultasi', text: COMPANY.whatsappDisplay },
 ]
 </script>
 
@@ -281,14 +287,14 @@ const assurances = [
 
     <div
       v-if="loading"
-      class="grid gap-8 md:grid-cols-2"
+      class="grid gap-10 lg:grid-cols-12 lg:gap-14"
       aria-busy="true"
       aria-label="Memuat produk"
     >
-      <div class="aspect-[4/3] overflow-hidden rounded-2xl">
+      <div class="aspect-[4/3] overflow-hidden rounded-2xl lg:col-span-7">
         <Skeleton width="100%" height="100%" border-radius="0" />
       </div>
-      <div class="space-y-4">
+      <div class="space-y-4 lg:col-span-5">
         <Skeleton width="30%" height="1.5rem" />
         <Skeleton width="80%" height="2.25rem" />
         <Skeleton width="40%" height="2rem" />
@@ -319,20 +325,41 @@ const assurances = [
       <Button label="Coba lagi" icon="pi pi-refresh" @click="retry" />
     </EmptyState>
 
-    <article v-else class="grid gap-8 md:grid-cols-2">
-      <div class="animate-scale-in space-y-3">
+    <article v-else class="grid gap-10 lg:grid-cols-12 lg:gap-14">
+      <!-- Galeri -->
+      <div class="animate-scale-in lg:col-span-7">
         <div
-          class="group aspect-[4/3] overflow-hidden rounded-xl border border-surface-200 bg-white"
+          class="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-surface-200 bg-white"
         >
-          <div
-            class="h-full w-full transition-transform duration-700 ease-out group-hover:scale-105"
-          >
-            <ProductImage :key="shownImageUrl ?? ''" :src="shownImageUrl" :alt="product.name" />
-          </div>
+          <ProductImage :key="shownImageUrl ?? ''" :src="shownImageUrl" :alt="product.name" />
+          <template v-if="product.images.length > 1">
+            <button
+              type="button"
+              class="absolute top-1/2 left-4 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-surface-800 shadow-sm ring-1 ring-black/5 transition hover:bg-white focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+              aria-label="Gambar sebelumnya"
+              @click="stepImage(-1)"
+            >
+              <i class="pi pi-chevron-left text-sm" />
+            </button>
+            <button
+              type="button"
+              class="absolute top-1/2 right-4 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-surface-800 shadow-sm ring-1 ring-black/5 transition hover:bg-white focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+              aria-label="Gambar berikutnya"
+              @click="stepImage(1)"
+            >
+              <i class="pi pi-chevron-right text-sm" />
+            </button>
+            <span
+              class="absolute right-4 bottom-4 rounded-full bg-surface-900/75 px-2.5 py-1 text-xs font-medium tabular-nums text-white backdrop-blur-sm"
+              aria-live="polite"
+            >
+              {{ activeImage + 1 }} / {{ product.images.length }}
+            </span>
+          </template>
         </div>
         <div
           v-if="product.images.length > 1"
-          class="grid grid-cols-5 gap-2"
+          class="-mx-1 mt-3 flex gap-3 overflow-x-auto p-1"
           role="group"
           aria-label="Pilih gambar produk"
         >
@@ -340,11 +367,11 @@ const assurances = [
             v-for="(image, index) in product.images"
             :key="image.id"
             type="button"
-            class="aspect-[4/3] overflow-hidden rounded-md border-2 bg-white transition-colors"
+            class="aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-lg bg-white ring-offset-2 ring-offset-surface-50 transition sm:w-28"
             :class="
               index === activeImage
-                ? 'border-primary-500'
-                : 'border-transparent opacity-70 hover:opacity-100'
+                ? 'ring-2 ring-surface-900'
+                : 'opacity-60 ring-1 ring-surface-200 hover:opacity-100'
             "
             :aria-label="`Gambar ${index + 1} dari ${product.images.length}`"
             :aria-pressed="index === activeImage"
@@ -355,74 +382,76 @@ const assurances = [
         </div>
       </div>
 
-      <div class="flex flex-col gap-5">
-        <div class="animate-fade-up space-y-3 [animation-delay:100ms]">
-          <RouterLink :to="{ name: 'catalog', query: { category: product.category.slug } }">
-            <Tag :value="product.category.name" severity="secondary" />
-          </RouterLink>
-          <h1
-            class="font-display text-4xl font-bold uppercase leading-tight text-surface-900 sm:text-5xl"
-          >
-            {{ product.name }}
-          </h1>
-          <p class="font-display text-4xl font-bold text-primary-600">
-            {{ formatRupiah(product.price) }}
-          </p>
-          <p
-            v-if="product.description"
-            id="product-description"
-            class="whitespace-pre-line leading-relaxed text-surface-600"
-            :class="{ 'line-clamp-4': longDescription && !descriptionExpanded }"
-          >
-            {{ product.description }}
-          </p>
-          <button
-            v-if="longDescription"
-            type="button"
-            class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-600"
-            aria-controls="product-description"
-            :aria-expanded="descriptionExpanded"
-            @click="descriptionExpanded = !descriptionExpanded"
-          >
-            {{ descriptionExpanded ? 'Tampilkan lebih sedikit' : 'Baca selengkapnya' }}
-            <i
-              class="pi pi-chevron-down text-xs transition-transform"
-              :class="{ 'rotate-180': descriptionExpanded }"
-            />
-          </button>
-        </div>
+      <!-- Info & pemesanan: menempel saat galeri di-scroll (desktop) -->
+      <div class="lg:col-span-5">
+        <div class="animate-fade-up space-y-7 [animation-delay:100ms] lg:sticky lg:top-24">
+          <header class="space-y-4">
+            <RouterLink
+              :to="{ name: 'catalog', query: { category: product.category.slug } }"
+              class="inline-block text-xs font-semibold uppercase tracking-[0.25em] text-primary-600 transition-colors hover:text-primary-700"
+            >
+              {{ product.category.name }}
+            </RouterLink>
+            <h1
+              class="font-display text-4xl font-bold uppercase leading-[1.05] tracking-tight text-surface-900 sm:text-5xl"
+            >
+              {{ product.name }}
+            </h1>
+            <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+              <p class="flex items-baseline gap-2">
+                <span class="font-display text-4xl font-bold text-surface-900">
+                  {{ formatRupiah(product.price) }}
+                </span>
+                <span class="text-sm text-surface-500">/ {{ product.unit }}</span>
+              </p>
+              <p class="flex items-center gap-2 text-sm">
+                <span
+                  class="size-2 rounded-full"
+                  :class="lowStock ? 'bg-amber-500' : inStock ? 'bg-green-500' : 'bg-red-500'"
+                  aria-hidden="true"
+                />
+                <span v-if="lowStock" class="font-medium text-amber-700">
+                  Stok terbatas · tersisa {{ formatQuantity(product.stock, product.unit) }}
+                </span>
+                <span v-else-if="inStock" class="text-surface-600">
+                  Tersedia · {{ formatQuantity(product.stock, product.unit) }}
+                </span>
+                <span v-else class="font-medium text-red-600">Stok habis</span>
+              </p>
+            </div>
+          </header>
 
-        <div
-          class="flex w-fit animate-fade-up items-center gap-2 rounded-full bg-surface-100 px-3 py-1.5 text-sm [animation-delay:200ms]"
-        >
-          <template v-if="lowStock">
-            <i class="pi pi-exclamation-circle text-amber-600" />
-            <span class="font-medium text-amber-700">
-              Stok terbatas, tersisa {{ product.stock.toLocaleString('id-ID') }}
-            </span>
-          </template>
-          <template v-else-if="inStock">
-            <i class="pi pi-check-circle text-green-600" />
-            <span class="text-surface-700">
-              Stok tersedia: <strong>{{ product.stock.toLocaleString('id-ID') }}</strong>
-            </span>
-          </template>
-          <template v-else>
-            <i class="pi pi-times-circle text-red-600" />
-            <span class="font-medium text-red-600">Stok habis</span>
-          </template>
-        </div>
+          <div v-if="product.description" class="border-t border-surface-200 pt-6">
+            <p
+              id="product-description"
+              class="whitespace-pre-line leading-7 text-surface-600"
+              :class="{ 'line-clamp-4': longDescription && !descriptionExpanded }"
+            >
+              {{ product.description }}
+            </p>
+            <button
+              v-if="longDescription"
+              type="button"
+              class="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-surface-900 underline-offset-4 hover:underline"
+              aria-controls="product-description"
+              :aria-expanded="descriptionExpanded"
+              @click="descriptionExpanded = !descriptionExpanded"
+            >
+              {{ descriptionExpanded ? 'Tampilkan lebih sedikit' : 'Baca selengkapnya' }}
+              <i
+                class="pi pi-chevron-down text-xs transition-transform"
+                :class="{ 'rotate-180': descriptionExpanded }"
+              />
+            </button>
+          </div>
 
-        <!-- Kotak pemesanan -->
-        <div
-          ref="orderBox"
-          class="animate-fade-up rounded-xl border border-surface-200 bg-white p-5 [animation-delay:250ms]"
-        >
-          <template v-if="inStock">
-            <div v-if="models.length > 0 || colors.length > 0" class="mb-5 space-y-4">
+          <!-- Pemesanan -->
+          <div ref="orderBox" class="space-y-6 border-t border-surface-200 pt-6">
+            <template v-if="inStock">
               <div v-if="models.length > 0">
-                <p id="model-label" class="mb-2 text-sm font-medium text-surface-700">
-                  Model: <span class="font-semibold text-surface-900">{{ selectedModel }}</span>
+                <p id="model-label" class="mb-3 text-sm text-surface-500">
+                  Model
+                  <span class="ml-1 font-semibold text-surface-900">{{ selectedModel }}</span>
                 </p>
                 <div role="radiogroup" aria-labelledby="model-label" class="flex flex-wrap gap-2">
                   <button
@@ -431,12 +460,12 @@ const assurances = [
                     type="button"
                     role="radio"
                     :aria-checked="selectedModel === model.name"
-                    class="inline-flex min-h-11 items-center gap-2 rounded-lg border py-1 pr-3 text-sm font-medium transition-colors"
+                    class="inline-flex min-h-11 items-center gap-2 rounded-lg border bg-white py-1 pr-3.5 text-sm font-medium transition-colors"
                     :class="[
-                      imageIndexOf(model.image_id) >= 0 ? 'pl-1' : 'pl-3',
+                      imageIndexOf(model.image_id) >= 0 ? 'pl-1' : 'pl-3.5',
                       selectedModel === model.name
-                        ? 'border-primary-500 bg-primary-50 text-primary-700 ring-1 ring-primary-500'
-                        : 'border-surface-200 text-surface-700 hover:border-surface-400',
+                        ? 'border-surface-900 text-surface-900 ring-1 ring-surface-900'
+                        : 'border-surface-200 text-surface-600 hover:border-surface-400',
                     ]"
                     @click="selectModel(model.name)"
                   >
@@ -451,10 +480,11 @@ const assurances = [
                 </div>
               </div>
               <div v-if="colors.length > 0">
-                <p id="color-label" class="mb-2 text-sm font-medium text-surface-700">
-                  Warna: <span class="font-semibold text-surface-900">{{ selectedColor }}</span>
+                <p id="color-label" class="mb-3 text-sm text-surface-500">
+                  Warna
+                  <span class="ml-1 font-semibold text-surface-900">{{ selectedColor }}</span>
                 </p>
-                <div role="radiogroup" aria-labelledby="color-label" class="flex flex-wrap gap-2.5">
+                <div role="radiogroup" aria-labelledby="color-label" class="flex flex-wrap gap-3">
                   <button
                     v-for="color in colors"
                     :key="color.name"
@@ -463,10 +493,10 @@ const assurances = [
                     role="radio"
                     :aria-checked="selectedColor === color.name"
                     :aria-label="color.name"
-                    class="size-9 rounded-full ring-offset-2 transition-shadow"
+                    class="size-9 rounded-full ring-offset-2 ring-offset-surface-50 transition-shadow"
                     :class="
                       selectedColor === color.name
-                        ? 'ring-2 ring-primary-500'
+                        ? 'ring-2 ring-surface-900'
                         : 'ring-1 ring-black/15 hover:ring-2 hover:ring-surface-400'
                     "
                     :style="{ backgroundColor: color.color_hex ?? undefined }"
@@ -474,91 +504,102 @@ const assurances = [
                   />
                 </div>
               </div>
-            </div>
-            <div class="flex flex-wrap items-end gap-4">
-              <div>
-                <label for="quantity" class="mb-1.5 block text-sm font-medium text-surface-700">
-                  Jumlah
-                </label>
-                <InputNumber
-                  v-model="quantity"
-                  input-id="quantity"
-                  :min="1"
-                  :max="product.stock"
-                  :allow-empty="false"
-                  show-buttons
-                  button-layout="horizontal"
-                  increment-button-icon="pi pi-plus"
-                  decrement-button-icon="pi pi-minus"
-                  input-class="w-16 text-center"
+
+              <div class="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <label for="quantity" class="mb-3 block text-sm text-surface-500">
+                    Jumlah <span class="text-surface-400">({{ product.unit }})</span>
+                  </label>
+                  <InputNumber
+                    v-model="quantity"
+                    input-id="quantity"
+                    :min="1"
+                    :max="product.stock"
+                    :allow-empty="false"
+                    show-buttons
+                    button-layout="horizontal"
+                    increment-button-icon="pi pi-plus"
+                    decrement-button-icon="pi pi-minus"
+                    input-class="w-14 text-center"
+                  />
+                </div>
+                <div class="text-right">
+                  <span class="block text-sm text-surface-500">Perkiraan total</span>
+                  <span class="font-display text-3xl font-bold text-surface-900">
+                    {{ formatRupiah(estimatedTotal) }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="space-y-3">
+                <Button
+                  as="a"
+                  :href="orderUrl"
+                  target="_blank"
+                  rel="noopener"
+                  label="Pesan via WhatsApp"
+                  icon="pi pi-whatsapp"
+                  size="large"
+                  class="btn-shine btn-neon w-full"
                 />
+                <Button
+                  label="Tambah ke Keranjang"
+                  icon="pi pi-cart-plus"
+                  severity="secondary"
+                  variant="outlined"
+                  size="large"
+                  class="w-full"
+                  @click="addToCart"
+                />
+                <RouterLink
+                  v-if="inCartQuantity > 0"
+                  :to="{ name: 'cart' }"
+                  class="flex items-center justify-center gap-2 pt-1 text-sm font-medium text-surface-700 underline-offset-4 hover:underline"
+                >
+                  <i class="pi pi-shopping-cart text-xs" />
+                  {{ inCartQuantity.toLocaleString('id-ID') }} di keranjang · Lihat keranjang
+                </RouterLink>
               </div>
-              <div class="ml-auto text-right">
-                <span class="block text-xs uppercase tracking-wide text-surface-500">
-                  Perkiraan total
-                </span>
-                <span class="font-display text-3xl font-bold text-surface-900">
-                  {{ formatRupiah(estimatedTotal) }}
-                </span>
-              </div>
-            </div>
-            <div class="mt-5 grid gap-2 sm:grid-cols-2">
-              <Button
-                label="Tambah ke Keranjang"
-                icon="pi pi-cart-plus"
-                severity="secondary"
-                variant="outlined"
-                class="w-full"
-                @click="addToCart"
-              />
+              <p class="text-xs leading-relaxed text-surface-500">
+                Harga belum termasuk ongkos kirim. Ketersediaan dan harga akhir dikonfirmasi tim
+                KENCANA lewat WhatsApp.
+              </p>
+            </template>
+            <template v-else>
+              <p class="text-sm leading-relaxed text-surface-600">
+                Stok produk ini sedang habis. Tanyakan kapan produk tersedia kembali.
+              </p>
               <Button
                 as="a"
                 :href="orderUrl"
                 target="_blank"
                 rel="noopener"
-                label="Pesan via WhatsApp"
+                label="Tanyakan Ketersediaan"
                 icon="pi pi-whatsapp"
-                class="btn-shine btn-neon w-full"
+                severity="secondary"
+                variant="outlined"
+                size="large"
+                class="w-full"
               />
-            </div>
-            <RouterLink
-              v-if="inCartQuantity > 0"
-              :to="{ name: 'cart' }"
-              class="mt-3 flex items-center justify-center gap-2 text-sm font-medium text-primary-600 hover:underline"
-            >
-              <i class="pi pi-shopping-cart text-xs" />
-              {{ inCartQuantity.toLocaleString('id-ID') }} di keranjang · Lihat keranjang
-            </RouterLink>
-            <p class="mt-3 text-xs leading-relaxed text-surface-500">
-              Belum termasuk ongkos kirim. Ketersediaan dan harga akhir dikonfirmasi tim KENCANA
-              lewat WhatsApp.
-            </p>
-          </template>
-          <template v-else>
-            <p class="text-sm text-surface-600">
-              Stok produk ini sedang habis. Tanyakan kapan produk tersedia kembali.
-            </p>
-            <Button
-              as="a"
-              :href="orderUrl"
-              target="_blank"
-              rel="noopener"
-              label="Tanyakan Ketersediaan"
-              icon="pi pi-whatsapp"
-              severity="secondary"
-              variant="outlined"
-              class="!mt-4 w-full !rounded-full"
-            />
-          </template>
+            </template>
+          </div>
 
-          <ul class="mt-5 space-y-2 border-t border-surface-100 pt-4">
+          <!-- Jaminan -->
+          <ul class="grid grid-cols-3 gap-3 border-t border-surface-200 pt-6">
             <li
               v-for="item in assurances"
-              :key="item.text"
-              class="flex items-center gap-2 text-sm text-surface-600"
+              :key="item.title"
+              class="flex flex-col items-center gap-2 text-center"
             >
-              <i :class="item.icon" class="text-primary-500" />
-              {{ item.text }}
+              <span
+                class="flex size-10 items-center justify-center rounded-full bg-white text-primary-600 ring-1 ring-surface-200"
+              >
+                <i :class="item.icon" />
+              </span>
+              <span class="text-xs leading-snug text-surface-600">
+                <strong class="block font-semibold text-surface-900">{{ item.title }}</strong>
+                {{ item.text }}
+              </span>
             </li>
           </ul>
         </div>
@@ -566,10 +607,19 @@ const assurances = [
     </article>
 
     <!-- Bagian bawah: spesifikasi, keunggulan, produk serupa -->
-    <div v-if="product && !loading" class="space-y-10 pt-1">
-      <section v-if="specs.length > 0" id="spesifikasi" class="space-y-4">
-        <h2 class="font-display text-3xl font-bold uppercase text-surface-900">Spesifikasi</h2>
-        <div class="overflow-hidden rounded-xl border border-surface-200 bg-white">
+    <div v-if="product && !loading" class="space-y-16 pt-6 sm:space-y-20">
+      <section v-if="specs.length > 0" id="spesifikasi" class="space-y-6">
+        <header>
+          <p class="text-xs font-semibold uppercase tracking-[0.25em] text-primary-600">
+            Detail teknis
+          </p>
+          <h2
+            class="mt-2 font-display text-3xl font-bold uppercase tracking-tight text-surface-900 sm:text-4xl"
+          >
+            Spesifikasi
+          </h2>
+        </header>
+        <div class="overflow-hidden rounded-2xl border border-surface-200 bg-white">
           <!-- Spesifikasi kunci: angka besar; garis pemisah dari gap-px di atas latar abu -->
           <dl
             v-if="keySpecs.length > 0"
@@ -583,17 +633,19 @@ const assurances = [
             <div
               v-for="(spec, index) in keySpecs"
               :key="spec.label"
-              class="flex flex-col gap-2 bg-white px-4 py-6 text-center sm:px-6"
+              class="flex flex-col gap-3 bg-white px-5 py-8 sm:px-8"
               :class="{
                 'col-span-2 lg:col-span-1':
                   keySpecs.length > 1 && index === keySpecs.length - 1 && index % 2 === 0,
               }"
             >
-              <dt class="text-[11px] font-semibold uppercase tracking-[0.15em] text-surface-500">
+              <dt
+                class="border-l-2 border-primary-500 pl-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-surface-500"
+              >
                 {{ spec.label }}
               </dt>
               <dd
-                class="font-display font-bold leading-tight break-words text-primary-600"
+                class="font-display font-bold leading-tight break-words text-surface-900"
                 :class="
                   spec.value.length > LONG_KEY_SPEC
                     ? 'text-2xl sm:text-[1.75rem]'
@@ -621,21 +673,35 @@ const assurances = [
         </div>
       </section>
 
-      <section v-if="highlights.length > 0" id="keunggulan" class="space-y-4">
-        <div>
-          <h2 class="font-display text-3xl font-bold uppercase text-surface-900">Keunggulan</h2>
-          <p class="mt-1 text-sm text-surface-500">
+      <section v-if="highlights.length > 0" id="keunggulan" class="space-y-6">
+        <header>
+          <p class="text-xs font-semibold uppercase tracking-[0.25em] text-primary-600">
+            Mengapa {{ product.category.name }}
+          </p>
+          <h2
+            class="mt-2 font-display text-3xl font-bold uppercase tracking-tight text-surface-900 sm:text-4xl"
+          >
+            Keunggulan
+          </h2>
+          <p class="mt-2 text-sm text-surface-500">
             Berlaku untuk semua produk {{ product.category.name }}.
           </p>
-        </div>
+        </header>
         <CategoryHighlights :highlights="highlights" />
       </section>
 
-      <section v-if="related.length > 0" id="produk-serupa" class="space-y-5">
+      <section v-if="related.length > 0" id="produk-serupa" class="space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-3">
-          <h2 class="font-display text-3xl font-bold uppercase text-surface-900">
-            Produk lain di {{ product.category.name }}
-          </h2>
+          <header>
+            <p class="text-xs font-semibold uppercase tracking-[0.25em] text-primary-600">
+              Lengkapi kebutuhan
+            </p>
+            <h2
+              class="mt-2 font-display text-3xl font-bold uppercase tracking-tight text-surface-900 sm:text-4xl"
+            >
+              Produk lain di {{ product.category.name }}
+            </h2>
+          </header>
           <RouterLink
             :to="{ name: 'catalog', query: { category: product.category.slug } }"
             class="text-sm font-semibold text-surface-600 transition-colors hover:text-primary-500"
@@ -668,8 +734,11 @@ const assurances = [
             <p class="truncate text-xs text-surface-500">
               {{ variantChoice && inStock ? variantChoice : product.name }}
             </p>
-            <p class="font-display text-xl font-bold leading-tight text-primary-600">
+            <p class="font-display text-xl font-bold leading-tight text-surface-900">
               {{ formatRupiah(product.price) }}
+              <span class="font-sans text-xs font-normal text-surface-500">
+                / {{ product.unit }}
+              </span>
             </p>
           </div>
           <Button

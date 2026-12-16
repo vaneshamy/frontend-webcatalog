@@ -589,6 +589,7 @@ function askDelete(product: Product) {
         <Column header="Harga" field="price" sortable>
           <template #body="{ data }">
             <span class="whitespace-nowrap">{{ formatRupiah(data.price) }}</span>
+            <span class="block text-xs text-surface-400">/ {{ data.unit }}</span>
           </template>
         </Column>
         <Column header="Stok" field="stock" sortable>

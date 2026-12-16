@@ -71,6 +71,7 @@ const orderUrl = computed(() =>
         name: item.name,
         quantity: item.quantity,
         price: item.price,
+        unit: item.unit,
         variant: item.variant,
       })),
       customerName.value,
@@ -251,7 +252,9 @@ function restoreLastSent() {
                 <p v-if="item.variant" class="text-sm font-medium text-surface-700">
                   {{ item.variant }}
                 </p>
-                <p class="text-sm text-surface-500">{{ formatRupiah(item.price) }} / satuan</p>
+                <p class="text-sm text-surface-500">
+                  {{ formatRupiah(item.price) }} / {{ item.unit }}
+                </p>
                 <p v-if="item.stock === 0" class="text-sm font-medium text-red-600">Stok habis</p>
               </div>
               <div class="flex items-center justify-between gap-3 sm:flex-col sm:items-end">

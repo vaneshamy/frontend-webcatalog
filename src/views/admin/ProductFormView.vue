@@ -40,7 +40,7 @@ import {
   type VariantRow,
 } from '@/lib/productVariants'
 import { STATUS_HINT, STATUS_OPTIONS } from '@/lib/status'
-import { MAX_PRODUCT_IMAGES } from '@/types'
+import { DEFAULT_UNIT, MAX_PRODUCT_IMAGES, UNIT_SUGGESTIONS } from '@/types'
 import type { Category, Product, ProductPayload, ProductStatus } from '@/types'
 
 /** Batas file asli sebelum crop; hasil crop (JPEG ≤ 1200 px) jauh lebih kecil. */
@@ -49,7 +49,8 @@ const MAX_SOURCE_BYTES = 10 * 1024 * 1024
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
-type Field = 'name' | 'category_id' | 'price' | 'stock' | 'description' | 'status' | 'image'
+type Field =
+  'name' | 'category_id' | 'price' | 'unit' | 'stock' | 'description' | 'status' | 'image'
 
 const route = useRoute()
 const router = useRouter()
@@ -65,6 +66,7 @@ const form = reactive({
   name: '',
   category_id: null as number | null,
   price: null as number | null,
+  unit: DEFAULT_UNIT,
   stock: null as number | null,
   description: '',
   status: 'draft' as ProductStatus,
@@ -215,6 +217,7 @@ async function init() {
     name: '',
     category_id: null,
     price: null,
+    unit: DEFAULT_UNIT,
     stock: null,
     description: '',
     status: 'draft',
@@ -231,6 +234,7 @@ async function init() {
         name: product.name,
         category_id: product.category.id,
         price: product.price,
+        unit: product.unit,
         stock: product.stock,
         description: product.description ?? '',
         status: product.status,
@@ -271,6 +275,9 @@ function validate(): boolean {
   if (form.category_id === null) e.category_id = 'Kategori wajib dipilih.'
   if (form.price === null) e.price = 'Harga wajib diisi.'
   else if (form.price < 0) e.price = 'Harga tidak boleh negatif.'
+  const unit = form.unit.trim()
+  if (!unit) e.unit = 'Satuan wajib diisi.'
+  else if (unit.length > 20) e.unit = 'Satuan maksimal 20 karakter.'
   if (!isEdit.value) {
     if (form.stock === null) e.stock = 'Stok wajib diisi.'
     else if (form.stock < 0) e.stock = 'Stok tidak boleh negatif.'
@@ -297,6 +304,7 @@ async function submit() {
     name: form.name.trim(),
     category_id: form.category_id,
     price: form.price,
+    unit: form.unit.trim(),
     // Stok hanya dikirim saat menambah produk (tercatat sebagai stok awal).
     ...(isEdit.value ? {} : { stock: form.stock }),
     description: form.description.trim() || null,
@@ -433,22 +441,43 @@ function clearError(field: Field) {
         <div class="grid gap-5 sm:grid-cols-2">
           <div class="space-y-1.5">
             <label for="price" class="block text-sm font-medium text-surface-700">
-              Harga <span class="text-red-500">*</span>
+              Harga per satuan <span class="text-red-500">*</span>
             </label>
-            <InputNumber
-              v-model="form.price"
-              input-id="price"
-              mode="currency"
-              currency="IDR"
-              locale="id-ID"
-              :max-fraction-digits="0"
-              :min="0"
-              fluid
-              :invalid="!!errors.price"
-              @update:model-value="clearError('price')"
-            />
+            <div class="flex items-center gap-2">
+              <InputNumber
+                v-model="form.price"
+                input-id="price"
+                mode="currency"
+                currency="IDR"
+                locale="id-ID"
+                :max-fraction-digits="0"
+                :min="0"
+                class="min-w-0 flex-1"
+                fluid
+                :invalid="!!errors.price"
+                @update:model-value="clearError('price')"
+              />
+              <span class="text-surface-400" aria-hidden="true">/</span>
+              <label for="unit" class="sr-only">Satuan</label>
+              <InputText
+                id="unit"
+                v-model="form.unit"
+                list="unit-suggestions"
+                maxlength="20"
+                placeholder="batang"
+                class="w-28"
+                :invalid="!!errors.unit"
+                @update:model-value="clearError('unit')"
+              />
+              <datalist id="unit-suggestions">
+                <option v-for="unit in UNIT_SUGGESTIONS" :key="unit" :value="unit" />
+              </datalist>
+            </div>
             <Message v-if="errors.price" severity="error" size="small" variant="simple">
               {{ errors.price }}
+            </Message>
+            <Message v-if="errors.unit" severity="error" size="small" variant="simple">
+              {{ errors.unit }}
             </Message>
           </div>
           <div class="space-y-1.5">

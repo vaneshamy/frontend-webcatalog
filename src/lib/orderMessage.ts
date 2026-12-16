@@ -7,8 +7,8 @@ import type { Order } from '@/types'
  *
  *   Halo KENCANA, saya ingin memesan:
  *
- *   1. Kanal C 75 — 10 × Rp 98.000 = Rp 980.000
- *   2. Spandek Warna — 4 × Rp 45.000 = Rp 180.000
+ *   1. Kanal C 75 — 10 batang × Rp 98.000 = Rp 980.000
+ *   2. Spandek Warna — 4 lembar × Rp 45.000 = Rp 180.000
  *      Warna: Merah Bata
  *
  *   Perkiraan total: Rp 1.160.000
@@ -20,6 +20,8 @@ export interface OrderMessageItem {
   name: string
   quantity: number
   price: number
+  /** Satuan jual, ditulis setelah jumlah ("10 batang"). */
+  unit?: string
   /** Pilihan varian, ditulis di baris sendiri di bawah barangnya. */
   variant?: string
 }
@@ -29,9 +31,15 @@ const NAME_LABEL = 'Nama:'
 const ITEM_SEPARATOR = ' — '
 const VARIANT_INDENT = '   '
 
+/** "10 batang"; tanpa satuan cukup angkanya. */
+export function formatQuantity(quantity: number, unit?: string | null): string {
+  const amount = quantity.toLocaleString('id-ID')
+  return unit ? `${amount} ${unit}` : amount
+}
+
 export function buildOrderMessage(items: OrderMessageItem[], customerName = ''): string {
   const lines = items.flatMap((item, index) => [
-    `${index + 1}. ${item.name}${ITEM_SEPARATOR}${item.quantity.toLocaleString('id-ID')} × ${formatRupiah(item.price)} = ${formatRupiah(item.price * item.quantity)}`,
+    `${index + 1}. ${item.name}${ITEM_SEPARATOR}${formatQuantity(item.quantity, item.unit)} × ${formatRupiah(item.price)} = ${formatRupiah(item.price * item.quantity)}`,
     ...(item.variant ? [`${VARIANT_INDENT}${item.variant}`] : []),
   ])
   const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
@@ -53,7 +61,7 @@ export function buildOrderMessage(items: OrderMessageItem[], customerName = ''):
 export function buildInvoiceMessage(order: Order): string {
   const lines = order.items.map(
     (item, index) =>
-      `${index + 1}. ${item.product_name}${ITEM_SEPARATOR}${item.quantity.toLocaleString('id-ID')} × ${formatRupiah(item.unit_price)} = ${formatRupiah(item.subtotal)}`,
+      `${index + 1}. ${item.product_name}${ITEM_SEPARATOR}${formatQuantity(item.quantity, item.unit)} × ${formatRupiah(item.unit_price)} = ${formatRupiah(item.subtotal)}`,
   )
   const shipping =
     order.fulfillment === 'pickup'
@@ -80,8 +88,11 @@ export interface ParsedOrderMessage {
   items: { name: string; quantity: number; variant: string | null }[]
 }
 
-/** "1. Kanal C 75 — 10 × Rp 98.000 = ..." → nama & jumlah. Jumlah memakai titik ribuan. */
-const ITEM_LINE = /^\s*\d+\.\s+(.+?)\s+—\s+([\d.]+)\s*×/
+/**
+ * "1. Kanal C 75 — 10 batang × Rp 98.000 = ..." → nama & jumlah. Jumlah memakai titik ribuan;
+ * satuan setelahnya (boleh tidak ada, untuk pesan lama) diabaikan karena sudah ada di produk.
+ */
+const ITEM_LINE = /^\s*\d+\.\s+(.+?)\s+—\s+([\d.]+)[^×\n]*×/
 const NAME_LINE = /^\s*Nama:\s*(.+?)\s*$/i
 /** Baris pilihan di bawah barang: "Model: Celeste · Warna: Coklat" (indentasi bisa hilang saat disalin). */
 const VARIANT_LINE = /^\s*((?:Model|Warna):.+?)\s*$/

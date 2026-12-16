@@ -59,6 +59,10 @@ export interface ProductSpec {
   is_key: boolean
 }
 
+/** Saran satuan di form produk (admin tetap bisa mengetik satuan lain, maks. 20 karakter). */
+export const UNIT_SUGGESTIONS = ['batang', 'lembar', 'pcs', 'm', 'm²', 'roll', 'dus', 'pak', 'set']
+export const DEFAULT_UNIT = 'pcs'
+
 /** Batas varian per jenis (sama dengan ProductRequest::MAX_VARIANTS_PER_TYPE di backend). */
 export const MAX_VARIANTS_PER_TYPE = 12
 
@@ -80,6 +84,8 @@ export interface Product {
   slug: string
   /** Rupiah. Backend meng-cast kolom decimal ke angka di ProductResource. */
   price: number
+  /** Satuan jual, mis. "batang", "lembar"; harga berlaku per satuan ini. */
+  unit: string
   stock: number
   description: string | null
   status: ProductStatus
@@ -175,6 +181,7 @@ export interface ProductPayload {
   name: string
   category_id: number | null
   price: number | null
+  unit: string
   /** Hanya dikirim saat menambah produk; setelah itu stok diubah lewat mutasi stok. */
   stock?: number | null
   description: string | null
@@ -251,9 +258,10 @@ export interface OrderItem {
   id: number
   /** null = produknya sudah dihapus. */
   product_id: number | null
-  /** Nama & harga saat pesanan dibuat/diubah. */
+  /** Nama, harga, & satuan saat pesanan dibuat/diubah. */
   product_name: string
   unit_price: number
+  unit: string
   quantity: number
   subtotal: number
   /** Data produk terkini; null bila produknya sudah dihapus. */

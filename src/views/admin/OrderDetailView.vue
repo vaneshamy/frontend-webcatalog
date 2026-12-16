@@ -12,6 +12,7 @@ import OrderStatusTag from '@/components/OrderStatusTag.vue'
 import { useOrderStatusChange, type OrderStatusTarget } from '@/composables/useOrderStatusChange'
 import { whatsappUrlFor } from '@/lib/company'
 import { formatDateTime, formatRupiah } from '@/lib/format'
+import { formatQuantity } from '@/lib/orderMessage'
 import { ORDER_STATUS_ACTION } from '@/lib/orderStatus'
 import type { Order, OrderItem } from '@/types'
 
@@ -201,7 +202,7 @@ function lacksStock(item: OrderItem): boolean {
                   </span>
                 </td>
                 <td class="px-3 py-3 text-right tabular-nums">
-                  {{ item.quantity.toLocaleString('id-ID') }}
+                  {{ formatQuantity(item.quantity, item.unit) }}
                 </td>
                 <td class="hidden px-3 py-3 text-right text-surface-600 sm:table-cell">
                   {{ formatRupiah(item.unit_price) }}

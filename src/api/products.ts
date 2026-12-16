@@ -68,6 +68,7 @@ function toFormData(payload: ProductPayload): FormData {
   form.append('name', payload.name)
   form.append('category_id', payload.category_id?.toString() ?? '')
   form.append('price', payload.price?.toString() ?? '')
+  form.append('unit', payload.unit)
   if (payload.stock !== undefined) form.append('stock', payload.stock?.toString() ?? '')
   form.append('description', payload.description ?? '')
   form.append('status', payload.status)

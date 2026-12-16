@@ -135,6 +135,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       <div class="mt-auto flex items-end justify-between gap-2 pt-4">
         <p class="font-display text-2xl font-bold text-surface-900">
           {{ formatRupiah(product.price) }}
+          <span class="font-sans text-xs font-normal text-surface-500">/ {{ product.unit }}</span>
         </p>
         <span
           class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-surface-200 text-surface-400 transition-all duration-300 group-hover:border-primary-500 group-hover:bg-primary-500 group-hover:text-white"
