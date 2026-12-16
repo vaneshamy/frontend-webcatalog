@@ -40,7 +40,7 @@ import {
   type VariantRow,
 } from '@/lib/productVariants'
 import { STATUS_HINT, STATUS_OPTIONS } from '@/lib/status'
-import { DEFAULT_UNIT, MAX_PRODUCT_IMAGES, UNIT_SUGGESTIONS } from '@/types'
+import { DEFAULT_UNIT, MAX_PRODUCT_IMAGES, UNITS } from '@/types'
 import type { Category, Product, ProductPayload, ProductStatus } from '@/types'
 
 /** Batas file asli sebelum crop; hasil crop (JPEG ≤ 1200 px) jauh lebih kecil. */
@@ -275,9 +275,8 @@ function validate(): boolean {
   if (form.category_id === null) e.category_id = 'Kategori wajib dipilih.'
   if (form.price === null) e.price = 'Harga wajib diisi.'
   else if (form.price < 0) e.price = 'Harga tidak boleh negatif.'
-  const unit = form.unit.trim()
-  if (!unit) e.unit = 'Satuan wajib diisi.'
-  else if (unit.length > 20) e.unit = 'Satuan maksimal 20 karakter.'
+  if (!form.unit) e.unit = 'Satuan wajib diisi.'
+  else if (!UNITS.includes(form.unit)) e.unit = 'Pilih satuan dari daftar.'
   if (!isEdit.value) {
     if (form.stock === null) e.stock = 'Stok wajib diisi.'
     else if (form.stock < 0) e.stock = 'Stok tidak boleh negatif.'
@@ -304,7 +303,7 @@ async function submit() {
     name: form.name.trim(),
     category_id: form.category_id,
     price: form.price,
-    unit: form.unit.trim(),
+    unit: form.unit,
     // Stok hanya dikirim saat menambah produk (tercatat sebagai stok awal).
     ...(isEdit.value ? {} : { stock: form.stock }),
     description: form.description.trim() || null,
@@ -459,19 +458,15 @@ function clearError(field: Field) {
               />
               <span class="text-surface-400" aria-hidden="true">/</span>
               <label for="unit" class="sr-only">Satuan</label>
-              <InputText
-                id="unit"
+              <Select
                 v-model="form.unit"
-                list="unit-suggestions"
-                maxlength="20"
-                placeholder="batang"
-                class="w-28"
+                input-id="unit"
+                :options="UNITS"
+                placeholder="Satuan"
+                class="w-32"
                 :invalid="!!errors.unit"
                 @update:model-value="clearError('unit')"
               />
-              <datalist id="unit-suggestions">
-                <option v-for="unit in UNIT_SUGGESTIONS" :key="unit" :value="unit" />
-              </datalist>
             </div>
             <Message v-if="errors.price" severity="error" size="small" variant="simple">
               {{ errors.price }}

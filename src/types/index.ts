@@ -64,8 +64,8 @@ export interface ProductSpec {
   is_key: boolean
 }
 
-/** Saran satuan di form produk (admin tetap bisa mengetik satuan lain, maks. 20 karakter). */
-export const UNIT_SUGGESTIONS = ['batang', 'lembar', 'pcs', 'm', 'm²', 'roll', 'dus', 'pak', 'set']
+/** Satuan jual yang bisa dipilih di form produk (sama dengan Product::UNITS di backend). */
+export const UNITS = ['batang', 'lembar', 'pcs', 'm', 'm²', 'roll', 'dus', 'pak', 'set']
 export const DEFAULT_UNIT = 'pcs'
 
 /** Batas varian per jenis (sama dengan ProductRequest::MAX_VARIANTS_PER_TYPE di backend). */
