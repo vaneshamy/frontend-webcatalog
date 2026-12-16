@@ -18,6 +18,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import ImageCropper from '@/components/ImageCropper.vue'
 import ProductImage from '@/components/ProductImage.vue'
 import ProductSpecsEditor from '@/components/ProductSpecsEditor.vue'
+import ProductVariantsEditor from '@/components/ProductVariantsEditor.vue'
 import StockAdjustDialog from '@/components/StockAdjustDialog.vue'
 import StockHistory from '@/components/StockHistory.vue'
 import { usePublishStockWarning } from '@/composables/usePublishStockWarning'
@@ -29,6 +30,15 @@ import {
   type SpecErrors,
   type SpecRow,
 } from '@/lib/productSpecs'
+import {
+  hasVariantErrors,
+  toVariantPayload,
+  validateVariantRows,
+  variantErrorsFromServer,
+  variantRowsFromProduct,
+  type VariantErrors,
+  type VariantRow,
+} from '@/lib/productVariants'
 import { STATUS_HINT, STATUS_OPTIONS } from '@/lib/status'
 import { MAX_PRODUCT_IMAGES } from '@/types'
 import type { Category, Product, ProductPayload, ProductStatus } from '@/types'
@@ -67,6 +77,8 @@ const saving = ref(false)
 // ---- Spesifikasi ----
 const specRows = ref<SpecRow[]>([])
 const specErrors = ref<SpecErrors>({ rows: {} })
+const variantRows = ref<VariantRow[]>([])
+const variantErrors = ref<VariantErrors>({ rows: {} })
 
 // ---- Stok (mode ubah): diubah lewat dialog agar tercatat di riwayat ----
 const stockDialogOpen = ref(false)
@@ -196,6 +208,8 @@ async function init() {
   errors.value = {}
   specRows.value = []
   specErrors.value = { rows: {} }
+  variantRows.value = []
+  variantErrors.value = { rows: {} }
   resetGallery()
   Object.assign(form, {
     name: '',
@@ -227,6 +241,9 @@ async function init() {
         id: image.id,
         url: image.url,
       }))
+      variantRows.value = variantRowsFromProduct(product.variants ?? [], (imageId) =>
+        product.images.some((image) => image.id === imageId) ? `id-${imageId}` : null,
+      )
       document.title = `Ubah ${product.name} · ${import.meta.env.VITE_APP_NAME}`
     }
   } catch (err) {
@@ -261,7 +278,12 @@ function validate(): boolean {
   }
   errors.value = e
   specErrors.value = validateSpecRows(specRows.value)
-  return Object.keys(e).length === 0 && !hasSpecErrors(specErrors.value)
+  variantErrors.value = validateVariantRows(variantRows.value)
+  return (
+    Object.keys(e).length === 0 &&
+    !hasSpecErrors(specErrors.value) &&
+    !hasVariantErrors(variantErrors.value)
+  )
 }
 
 async function submit() {
@@ -285,6 +307,10 @@ async function submit() {
       value: value.trim(),
       is_key,
     })),
+    variants: toVariantPayload(
+      variantRows.value,
+      gallery.value.map((item) => item.key),
+    ),
   }
   try {
     if (isEdit.value) {
@@ -304,6 +330,7 @@ async function submit() {
     const imageKey = Object.keys(fieldErrors).find((key) => key.startsWith('image'))
     errors.value = { ...fieldErrors, ...(imageKey ? { image: fieldErrors[imageKey] } : {}) }
     specErrors.value = specErrorsFromServer(fieldErrors, specRows.value)
+    variantErrors.value = variantErrorsFromServer(fieldErrors, variantRows.value)
   } finally {
     saving.value = false
   }
@@ -490,7 +517,18 @@ function clearError(field: Field) {
         class="animate-fade-up [animation-delay:60ms] lg:col-span-2"
       />
 
-      <div class="space-y-6" :class="isEdit ? 'lg:row-span-3' : 'lg:row-span-2'">
+      <ProductVariantsEditor
+        v-model="variantRows"
+        v-model:errors="variantErrors"
+        class="animate-fade-up [animation-delay:90ms] lg:col-span-2"
+      />
+
+      <!-- Kolom kanan: mulai dari baris pertama (di samping Informasi Produk) & ikut menempel
+           saat digulir, agar tidak ada ruang kosong di samping kartu-kartu kiri. -->
+      <div
+        class="space-y-6 lg:sticky lg:top-20 lg:col-start-3 lg:row-start-1 lg:self-start"
+        :class="isEdit ? 'lg:row-span-4' : 'lg:row-span-3'"
+      >
         <!-- Status publikasi -->
         <section class="space-y-3 rounded-xl border border-surface-200 bg-white p-5 sm:p-6">
           <h2

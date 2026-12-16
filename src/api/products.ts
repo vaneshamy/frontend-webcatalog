@@ -88,5 +88,12 @@ function toFormData(payload: ProductPayload): FormData {
   })
   // FormData tidak bisa mengirim array kosong; string kosong = hapus semua spesifikasi.
   if (payload.specs.length === 0) form.append('specs', '')
+  payload.variants.forEach((variant, index) => {
+    form.append(`variants[${index}][type]`, variant.type)
+    form.append(`variants[${index}][name]`, variant.name)
+    form.append(`variants[${index}][color_hex]`, variant.color_hex ?? '')
+    form.append(`variants[${index}][image_index]`, variant.image_index?.toString() ?? '')
+  })
+  if (payload.variants.length === 0) form.append('variants', '')
   return form
 }

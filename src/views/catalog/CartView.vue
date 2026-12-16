@@ -13,7 +13,7 @@ import ProductImage from '@/components/ProductImage.vue'
 import { whatsappUrl } from '@/lib/company'
 import { formatRupiah } from '@/lib/format'
 import { buildOrderMessage } from '@/lib/orderMessage'
-import { useCartStore, type CartItem } from '@/stores/cart'
+import { cartLineKey, useCartStore, type CartItem } from '@/stores/cart'
 import type { Product } from '@/types'
 
 const cart = useCartStore()
@@ -29,8 +29,10 @@ const syncing = ref(false)
 onMounted(async () => {
   if (cart.items.length === 0) return
   syncing.value = true
+  // Satu produk bisa ada di beberapa baris (pilihan varian berbeda) → cukup diambil sekali.
+  const uniqueItems = [...new Map(cart.items.map((item) => [item.productId, item])).values()]
   const results = await Promise.all(
-    cart.items.map(async (item): Promise<[number, Product | null] | null> => {
+    uniqueItems.map(async (item): Promise<[number, Product | null] | null> => {
       try {
         return [item.productId, await getCatalogProduct(item.slug)]
       } catch (err) {
@@ -40,7 +42,7 @@ onMounted(async () => {
     }),
   )
   const latest = new Map(results.filter((r) => r !== null))
-  const removed = cart.items.filter((item) => latest.get(item.productId) === null)
+  const removed = uniqueItems.filter((item) => latest.get(item.productId) === null)
   cart.sync(latest)
   if (removed.length > 0) {
     toast.add({
@@ -69,6 +71,7 @@ const orderUrl = computed(() =>
         name: item.name,
         quantity: item.quantity,
         price: item.price,
+        variant: item.variant,
       })),
       customerName.value,
     ),
@@ -215,7 +218,7 @@ function restoreLastSent() {
         <ul class="divide-y divide-surface-100">
           <li
             v-for="item in cart.items"
-            :key="item.productId"
+            :key="cartLineKey(item)"
             class="flex gap-3 p-4 sm:gap-4"
             :class="{ 'opacity-60': item.stock === 0 }"
           >
@@ -245,6 +248,9 @@ function restoreLastSent() {
                 >
                   {{ item.name }}
                 </RouterLink>
+                <p v-if="item.variant" class="text-sm font-medium text-surface-700">
+                  {{ item.variant }}
+                </p>
                 <p class="text-sm text-surface-500">{{ formatRupiah(item.price) }} / satuan</p>
                 <p v-if="item.stock === 0" class="text-sm font-medium text-red-600">Stok habis</p>
               </div>
@@ -261,7 +267,7 @@ function restoreLastSent() {
                   decrement-button-icon="pi pi-minus"
                   input-class="w-14 text-center"
                   :aria-label="`Jumlah ${item.name}`"
-                  @update:model-value="(value) => cart.setQuantity(item.productId, value ?? 1)"
+                  @update:model-value="(value) => cart.setQuantity(cartLineKey(item), value ?? 1)"
                 />
                 <span class="font-display text-xl font-bold text-surface-900">
                   {{ formatRupiah(item.price * item.quantity) }}
@@ -276,7 +282,7 @@ function restoreLastSent() {
               size="small"
               :aria-label="`Hapus ${item.name} dari keranjang`"
               class="shrink-0 self-start"
-              @click="cart.remove(item.productId)"
+              @click="cart.remove(cartLineKey(item))"
             />
           </li>
         </ul>

@@ -66,16 +66,17 @@ Buka **http://localhost:5173**.
 
 ### Katalog publik
 
-- Grid produk **Published** dengan pencarian nama (debounce 400 ms), filter kategori, dan paginasi.
+- Grid produk **Published** dengan pencarian nama (debounce 400 ms), filter kategori, dan paginasi. Saat difilter per kategori, muncul header kategori berisi deskripsi dan keunggulannya.
 - Filter, kata kunci, dan halaman tersimpan di URL, jadi bisa di-refresh, dibagikan, dan tombol Back berfungsi.
 - Halaman detail produk; produk Draft/Archived yang dibuka lewat URL menampilkan "Produk tidak ditemukan".
 - **Pesan via WhatsApp** dari halaman detail: pilih jumlah (maks. stok), lihat perkiraan total, lalu pesan dengan pesan WhatsApp yang terisi otomatis (produk, jumlah, harga, link). Stok habis → tombol "Tanyakan Ketersediaan"; stok ≤ 10 ditandai "Stok terbatas".
 - Produk lain dari kategori yang sama di bawah detail produk.
-- Detail produk diawali breadcrumb `Katalog / Kategori / Produk`. Di bawah kotak beli ada menu bagian (Deskripsi, Spesifikasi, Produk Serupa) yang menempel saat di-scroll dan menandai bagian yang sedang dibaca. Setelah kotak beli terlewati, harga dan tombol WhatsApp tetap tersedia: di menu itu (desktop) atau di bar bawah layar (mobile).
+- Detail produk diawali breadcrumb `Katalog / Kategori / Produk`. Di bawah kotak beli ada menu bagian (Deskripsi, Spesifikasi, Keunggulan, Produk Serupa) yang menempel saat di-scroll dan menandai bagian yang sedang dibaca. Setelah kotak beli terlewati, harga dan tombol WhatsApp tetap tersedia: di menu itu (desktop) atau di bar bawah layar (mobile).
 - Saat kartu produk disorot, gambarnya **bergeser otomatis** ke gambar lain (selain cover) lalu kembali ke cover saat kursor keluar. Gambar tambahan baru dimuat setelah kartu disorot.
 - Detail produk menampilkan galeri: gambar besar + thumbnail untuk berpindah gambar.
 - **Spesifikasi produk**: spesifikasi kunci tampil sebagai chip di kartu katalog (2) dan di bawah nama produk (4). Bagian Spesifikasi di detail produk menampilkan spesifikasi kunci sebagai angka besar dan semua spesifikasi dalam tabel. Bagian ini disembunyikan bila produk belum punya spesifikasi.
 - **Form produk admin**: bagian Spesifikasi berisi baris label + nilai yang bisa ditambah (termasuk pintasan label umum), diurutkan naik/turun, dihapus, dan ditandai **Kunci** (maksimal 4). Validasinya sama dengan backend: wajib diisi, label tidak kembar, maksimal 20 baris. Detail produk admin ikut menampilkan spesifikasinya.
+- **Varian model & warna**: di form produk, admin menambah model (bisa ditautkan ke salah satu foto galeri) dan warna (nama + kode warna, dengan pintasan warna umum). Di detail produk katalog, pembeli memilih model dan warna di kotak beli; memilih model menampilkan fotonya. Pilihan ikut masuk keranjang (produk sama dengan pilihan berbeda jadi baris terpisah) dan tertulis di bawah nama barang pada pesan WhatsApp. Saat pesan ditempel di Catat Pesanan, baris produk yang sama digabung dan rincian pilihannya dimasukkan ke Catatan. Stok dan harga tetap per produk.
 - Badge **Stok habis**, placeholder bila produk tidak punya gambar.
 
 ### Admin dashboard
@@ -90,6 +91,7 @@ Buka **http://localhost:5173**.
 - **Ubah Stok**: dialog barang masuk/keluar dengan alasan, catatan, dan pratinjau "stok lama → stok baru" (merah bila stok tidak cukup). Bisa dibuka dari menu titik tiga di daftar produk, notifikasi lonceng, dan halaman ubah produk. Saat mengubah produk, kolom stok hanya-baca. **Riwayat stok** (siapa, kapan, alasan, stok sesudahnya) tampil 10 baris per halaman dengan pagination.
 - **Detail produk admin** (`/admin/products/:id`): galeri dengan cover, harga, stok beserta statusnya (aman/menipis/habis), nilai stok, deskripsi, tanggal dibuat/diubah, dan riwayat stok; tombol Ubah Produk, Ubah Stok, dan Lihat di katalog. Dibuka dari nama produk di daftar/dashboard, menu titik tiga, dan notifikasi stok (dialog Ubah Stok langsung terbuka).
 - **Kategori**: tambah, lihat, ubah, hapus dengan dialog konfirmasi. Kategori yang masih punya produk ditolak dengan pesan jelas.
+- **Keunggulan kategori**: di dialog kategori, admin mengisi hingga 6 keunggulan (ikon pilihan, judul, keterangan singkat) yang bisa diurutkan. Keunggulan ini tampil di detail semua produk kategori tersebut. Tabel kategori menandai kategori yang belum diisi.
 - **Produk**: daftar dengan pencarian, filter kategori & status, urutkan kolom (nama, harga, stok, tanggal ditambahkan), ubah status cepat langsung dari tabel, serta form tambah/ubah.
 - **Aksi massal**: centang beberapa produk lalu ubah statusnya sekaligus (mis. Publish semua) atau hapus sekaligus.
 - Tombol **Lihat di katalog** pada produk Published membuka halaman produk versi pengunjung di tab baru.

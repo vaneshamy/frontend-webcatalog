@@ -20,11 +20,24 @@ export interface Category {
   description: string | null
   /** Admin: semua produk. Katalog: hanya produk published. */
   products_count: number
+  /** Disertakan di daftar kategori admin & katalog. */
+  highlights?: CategoryHighlight[]
   created_at: string
   updated_at: string
 }
 
-export type CategorySummary = Pick<Category, 'id' | 'name' | 'slug'>
+/** Batas keunggulan per kategori (sama dengan CategoryRequest::MAX_HIGHLIGHTS). */
+export const MAX_CATEGORY_HIGHLIGHTS = 6
+
+/** Keunggulan kategori; `icon` = nama PrimeIcons tanpa awalan `pi-` (lihat HIGHLIGHT_ICONS). */
+export interface CategoryHighlight {
+  icon: string
+  title: string
+  description: string | null
+}
+
+/** `highlights` hanya ada di detail produk katalog. */
+export type CategorySummary = Pick<Category, 'id' | 'name' | 'slug' | 'highlights'>
 
 export interface ProductImage {
   id: number
@@ -46,6 +59,21 @@ export interface ProductSpec {
   is_key: boolean
 }
 
+/** Batas varian per jenis (sama dengan ProductRequest::MAX_VARIANTS_PER_TYPE di backend). */
+export const MAX_VARIANTS_PER_TYPE = 12
+
+export type ProductVariantType = 'model' | 'color'
+
+/** Pilihan pembeli (model/warna); stok dan harga tetap milik produk. */
+export interface ProductVariant {
+  type: ProductVariantType
+  name: string
+  /** `#RRGGBB`, hanya untuk warna. */
+  color_hex: string | null
+  /** Foto galeri yang ditampilkan saat model ini dipilih. */
+  image_id: number | null
+}
+
 export interface Product {
   id: number
   name: string
@@ -61,6 +89,8 @@ export interface Product {
   images: ProductImage[]
   /** Terurut; disertakan pada daftar & detail produk (admin dan katalog). */
   specs?: ProductSpec[]
+  /** Model lebih dulu, lalu warna; disertakan pada detail produk (admin dan katalog). */
+  variants?: ProductVariant[]
   category: CategorySummary
   created_at: string
   updated_at: string
@@ -137,6 +167,8 @@ export interface ResetPasswordPayload {
 export interface CategoryPayload {
   name: string
   description: string | null
+  /** Daftar lengkap berurutan; menggantikan keunggulan lama (kosong = hapus semua). */
+  highlights: CategoryHighlight[]
 }
 
 export interface ProductPayload {
@@ -154,6 +186,16 @@ export interface ProductPayload {
   images: ProductImageInput[]
   /** Daftar lengkap berurutan; menggantikan spesifikasi lama (kosong = hapus semua). */
   specs: ProductSpec[]
+  /** Daftar lengkap; menggantikan varian lama (kosong = hapus semua). */
+  variants: ProductVariantInput[]
+}
+
+/** `image_index` = posisi foto di `images` (susunan akhir galeri). */
+export interface ProductVariantInput {
+  type: ProductVariantType
+  name: string
+  color_hex: string | null
+  image_index: number | null
 }
 
 export type ProductImageInput = { id: number } | { file: File }

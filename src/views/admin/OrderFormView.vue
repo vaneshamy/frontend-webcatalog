@@ -187,11 +187,23 @@ function applyPastedMessage() {
   const byName = new Map(products.value.map((p) => [p.name.trim().toLowerCase(), p]))
   const matched: ItemRow[] = []
   const unknown: string[] = []
+  /** Pilihan varian per barang, mis. "Spandek — Warna: Biru × 4", dicatat di Catatan. */
+  const variantNotes: string[] = []
   for (const item of parsed.items) {
     const product = byName.get(item.name.trim().toLowerCase())
-    if (!product) unknown.push(item.name)
-    else if (!matched.some((row) => row.productId === product.id))
-      matched.push(newRow(product.id, item.quantity))
+    if (!product) {
+      unknown.push(item.name)
+      continue
+    }
+    // Produk sama dengan pilihan varian berbeda → satu baris, jumlahnya digabung.
+    const existing = matched.find((row) => row.productId === product.id)
+    if (existing) existing.quantity = (existing.quantity ?? 0) + item.quantity
+    else matched.push(newRow(product.id, item.quantity))
+    if (item.variant) {
+      variantNotes.push(
+        `${product.name} — ${item.variant} × ${item.quantity.toLocaleString('id-ID')}`,
+      )
+    }
   }
 
   if (matched.length === 0) {
@@ -206,6 +218,10 @@ function applyPastedMessage() {
   rowErrors.value = {}
   delete errors.value.items
   if (parsed.customerName && !form.customer_name) form.customer_name = parsed.customerName
+  if (variantNotes.length > 0) {
+    const note = `Pilihan varian:\n${variantNotes.join('\n')}`
+    form.note = (form.note.trim() ? `${form.note.trim()}\n${note}` : note).slice(0, 500)
+  }
   pasteMessage.value = unknown.length
     ? {
         severity: 'warn',

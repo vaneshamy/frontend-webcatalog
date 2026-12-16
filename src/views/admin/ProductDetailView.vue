@@ -58,6 +58,19 @@ watch(
 
 const shownImage = computed(() => product.value?.images[activeImage.value]?.url ?? null)
 
+const variantModels = computed(
+  () => product.value?.variants?.filter((variant) => variant.type === 'model') ?? [],
+)
+const variantColors = computed(
+  () => product.value?.variants?.filter((variant) => variant.type === 'color') ?? [],
+)
+
+/** Posisi foto model di galeri; -1 bila tanpa foto. */
+function variantImageIndex(imageId: number | null): number {
+  if (imageId === null || !product.value) return -1
+  return product.value.images.findIndex((image) => image.id === imageId)
+}
+
 const stockState = computed(() => {
   const stock = product.value?.stock ?? 0
   if (stock === 0) return { label: 'Stok habis', class: 'bg-red-50 text-red-700' }
@@ -252,6 +265,49 @@ function onStockSaved(updated: Product) {
             </dl>
             <p v-else class="mt-2 text-sm text-surface-400">
               Belum ada spesifikasi. Bagian spesifikasi baru tampil di katalog setelah diisi.
+            </p>
+          </section>
+
+          <section class="rounded-xl border border-surface-200 bg-white p-5">
+            <h3 class="text-sm font-semibold text-surface-900">Varian</h3>
+            <div v-if="product.variants?.length" class="mt-3 space-y-3 text-sm">
+              <div v-if="variantModels.length > 0" class="flex flex-wrap items-center gap-2">
+                <span class="w-14 text-surface-500">Model</span>
+                <button
+                  v-for="variant in variantModels"
+                  :key="variant.name"
+                  type="button"
+                  class="inline-flex items-center gap-2 rounded-md border border-surface-200 py-1 pr-2.5 pl-1 font-medium text-surface-800 transition-colors hover:border-primary-400 disabled:cursor-default disabled:pl-2.5 disabled:hover:border-surface-200"
+                  :disabled="variantImageIndex(variant.image_id) < 0"
+                  :title="variantImageIndex(variant.image_id) >= 0 ? 'Lihat fotonya' : undefined"
+                  @click="activeImage = variantImageIndex(variant.image_id)"
+                >
+                  <img
+                    v-if="variantImageIndex(variant.image_id) >= 0"
+                    :src="product.images[variantImageIndex(variant.image_id)]?.url"
+                    alt=""
+                    class="size-7 rounded object-cover"
+                  />
+                  {{ variant.name }}
+                </button>
+              </div>
+              <div v-if="variantColors.length > 0" class="flex flex-wrap items-center gap-2">
+                <span class="w-14 text-surface-500">Warna</span>
+                <span
+                  v-for="variant in variantColors"
+                  :key="variant.name"
+                  class="inline-flex items-center gap-1.5 rounded-md border border-surface-200 px-2.5 py-1 font-medium text-surface-800"
+                >
+                  <span
+                    class="size-3.5 rounded-full ring-1 ring-black/10"
+                    :style="{ backgroundColor: variant.color_hex ?? undefined }"
+                  />
+                  {{ variant.name }}
+                </span>
+              </div>
+            </div>
+            <p v-else class="mt-2 text-sm text-surface-400">
+              Belum ada varian. Tambahkan model atau warna lewat Ubah bila produk punya pilihan.
             </p>
           </section>
 

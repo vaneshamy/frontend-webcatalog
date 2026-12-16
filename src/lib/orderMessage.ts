@@ -8,7 +8,8 @@ import type { Order } from '@/types'
  *   Halo KENCANA, saya ingin memesan:
  *
  *   1. Kanal C 75 — 10 × Rp 98.000 = Rp 980.000
- *   2. Reng 30 — 4 × Rp 45.000 = Rp 180.000
+ *   2. Spandek Warna — 4 × Rp 45.000 = Rp 180.000
+ *      Warna: Merah Bata
  *
  *   Perkiraan total: Rp 1.160.000
  *   Nama: Budi
@@ -19,17 +20,20 @@ export interface OrderMessageItem {
   name: string
   quantity: number
   price: number
+  /** Pilihan varian, ditulis di baris sendiri di bawah barangnya. */
+  variant?: string
 }
 
 const GREETING = 'Halo KENCANA, saya ingin memesan:'
 const NAME_LABEL = 'Nama:'
 const ITEM_SEPARATOR = ' — '
+const VARIANT_INDENT = '   '
 
 export function buildOrderMessage(items: OrderMessageItem[], customerName = ''): string {
-  const lines = items.map(
-    (item, index) =>
-      `${index + 1}. ${item.name}${ITEM_SEPARATOR}${item.quantity.toLocaleString('id-ID')} × ${formatRupiah(item.price)} = ${formatRupiah(item.price * item.quantity)}`,
-  )
+  const lines = items.flatMap((item, index) => [
+    `${index + 1}. ${item.name}${ITEM_SEPARATOR}${item.quantity.toLocaleString('id-ID')} × ${formatRupiah(item.price)} = ${formatRupiah(item.price * item.quantity)}`,
+    ...(item.variant ? [`${VARIANT_INDENT}${item.variant}`] : []),
+  ])
   const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
   const name = customerName.trim()
 
@@ -73,12 +77,14 @@ export function buildInvoiceMessage(order: Order): string {
 
 export interface ParsedOrderMessage {
   customerName: string | null
-  items: { name: string; quantity: number }[]
+  items: { name: string; quantity: number; variant: string | null }[]
 }
 
 /** "1. Kanal C 75 — 10 × Rp 98.000 = ..." → nama & jumlah. Jumlah memakai titik ribuan. */
 const ITEM_LINE = /^\s*\d+\.\s+(.+?)\s+—\s+([\d.]+)\s*×/
 const NAME_LINE = /^\s*Nama:\s*(.+?)\s*$/i
+/** Baris pilihan di bawah barang: "Model: Celeste · Warna: Coklat" (indentasi bisa hilang saat disalin). */
+const VARIANT_LINE = /^\s*((?:Model|Warna):.+?)\s*$/
 
 /** Baca pesan hasil buildOrderMessage (boleh sudah disalin dari WhatsApp, termasuk jeda baris). */
 export function parseOrderMessage(text: string): ParsedOrderMessage {
@@ -89,7 +95,15 @@ export function parseOrderMessage(text: string): ParsedOrderMessage {
     const item = ITEM_LINE.exec(line)
     if (item) {
       const quantity = Number(item[2]!.replaceAll('.', ''))
-      if (Number.isInteger(quantity) && quantity > 0) items.push({ name: item[1]!, quantity })
+      if (Number.isInteger(quantity) && quantity > 0) {
+        items.push({ name: item[1]!, quantity, variant: null })
+      }
+      continue
+    }
+    const variant = VARIANT_LINE.exec(line)
+    const previous = items.at(-1)
+    if (variant && previous && previous.variant === null) {
+      previous.variant = variant[1]!
       continue
     }
     const name = NAME_LINE.exec(line)

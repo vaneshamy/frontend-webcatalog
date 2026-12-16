@@ -10,6 +10,7 @@ import Select from 'primevue/select'
 import Skeleton from 'primevue/skeleton'
 
 import { CATALOG_PDF_URL, getCatalogCategories, getCatalogProducts } from '@/api/catalog'
+import CategoryHighlights from '@/components/CategoryHighlights.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ProductCard from '@/components/ProductCard.vue'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
@@ -60,6 +61,10 @@ watch(
 const categories = ref<Category[]>([])
 const categoryOptions = computed(() =>
   categories.value.map((c) => ({ label: `${c.name} (${c.products_count})`, value: c.slug })),
+)
+/** Kategori yang sedang difilter; header-nya menampilkan deskripsi & keunggulan. */
+const activeCategory = computed(
+  () => categories.value.find((c) => c.slug === filters.value.category) ?? null,
 )
 const selectedCategory = computed({
   get: () => filters.value.category || null,
@@ -169,6 +174,28 @@ function resetFilters() {
           class="sm:w-56"
         />
       </div>
+    </div>
+
+    <!-- Header kategori: deskripsi + keunggulan singkat -->
+    <div
+      v-if="activeCategory && (activeCategory.description || activeCategory.highlights?.length)"
+      :key="activeCategory.slug"
+      class="animate-fade-up space-y-3 rounded-xl border border-surface-200 bg-white p-5 sm:p-6"
+    >
+      <div>
+        <h2 class="font-display text-2xl font-bold uppercase text-surface-900">
+          {{ activeCategory.name }}
+        </h2>
+        <p v-if="activeCategory.description" class="mt-1 text-surface-600">
+          {{ activeCategory.description }}
+        </p>
+      </div>
+      <CategoryHighlights
+        v-if="activeCategory.highlights?.length"
+        :highlights="activeCategory.highlights"
+        compact
+        class="border-t border-surface-100 pt-3"
+      />
     </div>
 
     <!-- Muat pertama: skeleton -->

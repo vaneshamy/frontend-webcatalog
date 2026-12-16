@@ -17,8 +17,18 @@ import { useToast } from 'primevue/usetoast'
 
 import { createCategory, deleteCategory, getCategories, updateCategory } from '@/api/categories'
 import { getFieldErrors } from '@/api/http'
+import CategoryHighlightsEditor from '@/components/CategoryHighlightsEditor.vue'
 import EmptyState from '@/components/EmptyState.vue'
-import type { Category } from '@/types'
+import {
+  createHighlightRow,
+  hasHighlightErrors,
+  highlightErrorsFromServer,
+  toHighlightPayload,
+  validateHighlightRows,
+  type HighlightErrors,
+  type HighlightRow,
+} from '@/lib/categoryHighlights'
+import type { Category, CategoryHighlight } from '@/types'
 
 const toast = useToast()
 const confirm = useConfirm()
@@ -57,18 +67,24 @@ const editing = ref<Category | null>(null)
 const form = reactive({ name: '', description: '' })
 const errors = ref<Partial<Record<Field, string>>>({})
 const saving = ref(false)
+const highlightRows = ref<HighlightRow[]>([])
+const highlightErrors = ref<HighlightErrors>({ rows: {} })
 
 function openCreate() {
   editing.value = null
   Object.assign(form, { name: '', description: '' })
+  highlightRows.value = []
   errors.value = {}
+  highlightErrors.value = { rows: {} }
   dialogOpen.value = true
 }
 
 function openEdit(category: Category) {
   editing.value = category
   Object.assign(form, { name: category.name, description: category.description ?? '' })
+  highlightRows.value = (category.highlights ?? []).map(createHighlightRow)
   errors.value = {}
+  highlightErrors.value = { rows: {} }
   dialogOpen.value = true
 }
 
@@ -78,13 +94,18 @@ function validate(): boolean {
   if (!name) e.name = 'Nama kategori wajib diisi.'
   else if (name.length > 100) e.name = 'Nama kategori maksimal 100 karakter.'
   errors.value = e
-  return Object.keys(e).length === 0
+  highlightErrors.value = validateHighlightRows(highlightRows.value)
+  return Object.keys(e).length === 0 && !hasHighlightErrors(highlightErrors.value)
 }
 
 async function save() {
   if (saving.value || !validate()) return
   saving.value = true
-  const payload = { name: form.name.trim(), description: form.description.trim() || null }
+  const payload = {
+    name: form.name.trim(),
+    description: form.description.trim() || null,
+    highlights: toHighlightPayload(highlightRows.value),
+  }
   try {
     if (editing.value) {
       await updateCategory(editing.value.id, payload)
@@ -97,7 +118,9 @@ async function save() {
     await load()
   } catch (err) {
     // 422 → tampil di bawah field; error lain sudah di-toast oleh interceptor.
-    errors.value = getFieldErrors(err)
+    const fieldErrors = getFieldErrors(err)
+    errors.value = fieldErrors
+    highlightErrors.value = highlightErrorsFromServer(fieldErrors, highlightRows.value)
   } finally {
     saving.value = false
   }
@@ -217,6 +240,26 @@ function openRowMenu(event: Event, category: Category) {
             <span v-else class="text-sm italic text-surface-400">—</span>
           </template>
         </Column>
+        <Column header="Keunggulan">
+          <template #body="{ data }">
+            <span
+              v-if="data.highlights?.length"
+              v-tooltip.top="data.highlights.map((h: CategoryHighlight) => h.title).join(', ')"
+              class="inline-flex items-center gap-2 text-sm text-surface-600"
+            >
+              <span class="flex gap-1 text-primary-600" aria-hidden="true">
+                <i
+                  v-for="highlight in data.highlights.slice(0, 4)"
+                  :key="highlight.title"
+                  :class="`pi pi-${highlight.icon}`"
+                  class="text-xs"
+                />
+              </span>
+              {{ data.highlights.length }}
+            </span>
+            <span v-else class="text-sm text-amber-600">Belum diisi</span>
+          </template>
+        </Column>
         <Column header="Produk">
           <template #body="{ data }">
             <Tag :value="`${data.products_count} produk`" severity="secondary" />
@@ -257,7 +300,7 @@ function openRowMenu(event: Event, category: Category) {
       :header="editing ? 'Ubah Kategori' : 'Tambah Kategori'"
       modal
       :draggable="false"
-      class="w-full max-w-lg"
+      class="w-full max-w-xl"
       :breakpoints="{ '640px': '95vw' }"
     >
       <form id="category-form" class="space-y-5" novalidate @submit.prevent="save">
@@ -294,6 +337,7 @@ function openRowMenu(event: Event, category: Category) {
             {{ errors.description }}
           </Message>
         </div>
+        <CategoryHighlightsEditor v-model="highlightRows" v-model:errors="highlightErrors" />
       </form>
 
       <template #footer>

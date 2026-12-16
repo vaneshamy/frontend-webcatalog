@@ -3,9 +3,14 @@ import { defineStore } from 'pinia'
 
 import type { Product } from '@/types'
 
-/** Satu produk di keranjang. Data produk disalin agar keranjang bisa tampil tanpa menunggu API. */
+/**
+ * Satu baris keranjang = satu produk dengan satu pilihan varian. Data produk disalin agar
+ * keranjang bisa tampil tanpa menunggu API.
+ */
 export interface CartItem {
   productId: number
+  /** Pilihan pembeli, mis. "Model: Celeste · Warna: Coklat"; '' bila produk tanpa varian. */
+  variant: string
   slug: string
   name: string
   categoryName: string
@@ -19,6 +24,11 @@ export interface CartItem {
 
 const STORAGE_KEY = 'kencana:cart'
 
+/** Identitas baris: produk yang sama dengan pilihan berbeda menjadi baris terpisah. */
+export function cartLineKey(item: Pick<CartItem, 'productId' | 'variant'>): string {
+  return `${item.productId}|${item.variant}`
+}
+
 function isCartItem(value: unknown): value is CartItem {
   if (typeof value !== 'object' || value === null) return false
   const item = value as Record<string, unknown>
@@ -29,7 +39,8 @@ function isCartItem(value: unknown): value is CartItem {
     typeof item.price === 'number' &&
     typeof item.stock === 'number' &&
     typeof item.quantity === 'number' &&
-    typeof item.selected === 'boolean'
+    typeof item.selected === 'boolean' &&
+    (item.variant === undefined || typeof item.variant === 'string')
   )
 }
 
@@ -37,7 +48,10 @@ function isCartItem(value: unknown): value is CartItem {
 function readStorage(): CartItem[] {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
-    return Array.isArray(parsed) ? parsed.filter(isCartItem) : []
+    // Keranjang versi lama belum punya `variant`.
+    return Array.isArray(parsed)
+      ? parsed.filter(isCartItem).map((item) => ({ ...item, variant: item.variant ?? '' }))
+      : []
   } catch {
     return []
   }
@@ -79,10 +93,11 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
-  /** Tambah produk; bila sudah ada, jumlahnya ditambahkan (maksimal sebanyak stok). */
-  function add(product: Product, quantity: number) {
+  /** Tambah produk; bila baris yang sama sudah ada, jumlahnya ditambahkan (maksimal sebanyak stok). */
+  function add(product: Product, quantity: number, variant = '') {
     if (product.stock < 1) return
-    const existing = items.value.find((item) => item.productId === product.id)
+    const key = cartLineKey({ productId: product.id, variant })
+    const existing = items.value.find((item) => cartLineKey(item) === key)
     if (existing) {
       Object.assign(existing, snapshot(product), {
         quantity: clamp(existing.quantity + quantity, product.stock),
@@ -91,6 +106,7 @@ export const useCartStore = defineStore('cart', () => {
     } else {
       items.value.push({
         productId: product.id,
+        variant,
         ...snapshot(product),
         quantity: clamp(quantity, product.stock),
         selected: true,
@@ -98,13 +114,13 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
-  function setQuantity(productId: number, quantity: number) {
-    const item = items.value.find((i) => i.productId === productId)
+  function setQuantity(lineKey: string, quantity: number) {
+    const item = items.value.find((i) => cartLineKey(i) === lineKey)
     if (item && item.stock > 0) item.quantity = clamp(quantity, item.stock)
   }
 
-  function remove(productId: number) {
-    items.value = items.value.filter((item) => item.productId !== productId)
+  function remove(lineKey: string) {
+    items.value = items.value.filter((item) => cartLineKey(item) !== lineKey)
   }
 
   function removeSelected() {
@@ -114,16 +130,18 @@ export const useCartStore = defineStore('cart', () => {
   /** Keluarkan barang yang dipesan (dicentang & ada stok) dari keranjang, lalu kembalikan datanya. */
   function takeSelected(): CartItem[] {
     const taken = selectedItems.value.map((item) => ({ ...item }))
-    const takenIds = new Set(taken.map((item) => item.productId))
-    items.value = items.value.filter((item) => !takenIds.has(item.productId))
+    const takenKeys = new Set(taken.map(cartLineKey))
+    items.value = items.value.filter((item) => !takenKeys.has(cartLineKey(item)))
     return taken
   }
 
   /** Batalkan takeSelected: barang kembali ke keranjang (yang sudah ada lagi dilewati). */
   function restore(restored: CartItem[]) {
-    const existingIds = new Set(items.value.map((item) => item.productId))
+    const existingKeys = new Set(items.value.map(cartLineKey))
     items.value = [
-      ...restored.filter((item) => !existingIds.has(item.productId)).map((item) => ({ ...item })),
+      ...restored
+        .filter((item) => !existingKeys.has(cartLineKey(item)))
+        .map((item) => ({ ...item })),
       ...items.value,
     ]
   }

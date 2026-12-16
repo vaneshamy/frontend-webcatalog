@@ -9,15 +9,15 @@ import { useToast } from 'primevue/usetoast'
 
 import { getCatalogProduct, getCatalogProducts } from '@/api/catalog'
 import { isNotFound } from '@/api/http'
+import CategoryHighlights from '@/components/CategoryHighlights.vue'
 import EmptyState from '@/components/EmptyState.vue'
-import KeySpecChips from '@/components/KeySpecChips.vue'
 import ProductCard from '@/components/ProductCard.vue'
 import ProductImage from '@/components/ProductImage.vue'
-import { useScrollSpy } from '@/composables/useScrollSpy'
 import { COMPANY, LOW_STOCK_THRESHOLD, whatsappUrl } from '@/lib/company'
 import { formatRupiah } from '@/lib/format'
 import { buildOrderMessage } from '@/lib/orderMessage'
-import { useCartStore } from '@/stores/cart'
+import { describeVariantChoice } from '@/lib/productVariants'
+import { cartLineKey, useCartStore } from '@/stores/cart'
 import { useUiStore } from '@/stores/ui'
 import type { Product } from '@/types'
 
@@ -33,8 +33,48 @@ const loading = ref(true)
 /** 'not-found' = produk tidak ada / belum published; 'error' = gagal memuat. */
 const problem = ref<'not-found' | 'error' | null>(null)
 
+/** Deskripsi tampil sekali di atas; yang panjang dipotong dan bisa dibuka di tempat. */
+const descriptionExpanded = ref(false)
+const longDescription = computed(() => {
+  const text = product.value?.description ?? ''
+  return text.length > 320 || text.split('\n').length > 4
+})
+
 /** Jumlah pesanan; direset setiap pindah produk. */
 const quantity = ref(1)
+
+// ---- Varian (pilihan pembeli; stok & harga tetap per produk) ----
+const models = computed(() => product.value?.variants?.filter((v) => v.type === 'model') ?? [])
+const colors = computed(() => product.value?.variants?.filter((v) => v.type === 'color') ?? [])
+const selectedModel = ref<string | null>(null)
+const selectedColor = ref<string | null>(null)
+const variantChoice = computed(() =>
+  describeVariantChoice({ model: selectedModel.value, color: selectedColor.value }),
+)
+
+function imageIndexOf(imageId: number | null): number {
+  if (imageId === null) return -1
+  return product.value?.images.findIndex((image) => image.id === imageId) ?? -1
+}
+
+/** Model yang punya foto langsung ditampilkan di galeri. */
+function showModelImage() {
+  const model = models.value.find((v) => v.name === selectedModel.value)
+  const index = imageIndexOf(model?.image_id ?? null)
+  if (index >= 0) activeImage.value = index
+}
+
+function selectModel(name: string) {
+  selectedModel.value = name
+  showModelImage()
+}
+
+/** Sebaliknya, memilih foto milik suatu model di galeri ikut memilih model itu. */
+watch(activeImage, (index) => {
+  const imageId = product.value?.images[index]?.id
+  const model = models.value.find((v) => v.image_id !== null && v.image_id === imageId)
+  if (model) selectedModel.value = model.name
+})
 
 const RELATED_COUNT = 4
 const related = ref<Product[]>([])
@@ -57,8 +97,12 @@ async function load(slug: string) {
   activeImage.value = 0
   related.value = []
   quantity.value = 1
+  descriptionExpanded.value = false
   try {
     product.value = await getCatalogProduct(slug)
+    selectedModel.value = models.value[0]?.name ?? null
+    selectedColor.value = colors.value[0]?.name ?? null
+    showModelImage()
     document.title = `${product.value.name} · ${import.meta.env.VITE_APP_NAME}`
     loadRelated(product.value)
   } catch (err) {
@@ -96,22 +140,37 @@ const orderUrl = computed(() => {
   }
   // Format sama dengan keranjang agar admin bisa menempelkannya di form Catat Pesanan.
   return whatsappUrl(
-    buildOrderMessage([{ name: item.name, quantity: quantity.value, price: item.price }]),
+    buildOrderMessage([
+      {
+        name: item.name,
+        quantity: quantity.value,
+        price: item.price,
+        variant: variantChoice.value,
+      },
+    ]),
   )
 })
 
 // ---- Keranjang ----
 const cart = useCartStore()
 const toast = useToast()
-const inCart = computed(() => cart.items.find((item) => item.productId === product.value?.id))
+/** Total produk ini di keranjang, dijumlah dari semua pilihan varian. */
+const inCartQuantity = computed(() =>
+  cart.items
+    .filter((item) => item.productId === product.value?.id)
+    .reduce((sum, item) => sum + item.quantity, 0),
+)
 
 function addToCart() {
   if (!product.value) return
-  cart.add(product.value, quantity.value)
+  const variant = variantChoice.value
+  cart.add(product.value, quantity.value, variant)
+  const key = cartLineKey({ productId: product.value.id, variant })
+  const line = cart.items.find((item) => cartLineKey(item) === key)
   toast.add({
     severity: 'success',
     summary: 'Masuk keranjang',
-    detail: `${product.value.name} ×${inCart.value?.quantity.toLocaleString('id-ID')}`,
+    detail: `${product.value.name}${variant ? ` (${variant})` : ''} ×${line?.quantity.toLocaleString('id-ID')}`,
     life: 2500,
   })
 }
@@ -119,6 +178,9 @@ function addToCart() {
 // ---- Spesifikasi ----
 const specs = computed(() => product.value?.specs ?? [])
 const keySpecs = computed(() => specs.value.filter((spec) => spec.is_key))
+/** Nilai kunci yang lebih panjang (mis. "Potong sesuai pesanan") dikecilkan agar tetap satu baris. */
+const LONG_KEY_SPEC = 12
+const otherSpecs = computed(() => specs.value.filter((spec) => !spec.is_key))
 /** Kolom grid angka besar di layar lebar mengikuti jumlah spesifikasi kunci (maks. 4). */
 const KEY_SPEC_COLUMNS = [
   '',
@@ -128,33 +190,10 @@ const KEY_SPEC_COLUMNS = [
   'lg:grid-cols-4',
 ]
 
-// ---- Menu section sticky ----
-interface PageSection {
-  id: string
-  label: string
-}
+/** Keunggulan diatur per kategori, berlaku untuk semua produknya. */
+const highlights = computed(() => product.value?.category.highlights ?? [])
 
-/** Section di bawah kotak beli, berurutan; bagian baru (mis. spesifikasi) cukup ditambahkan di sini. */
-const sections = computed<PageSection[]>(() => {
-  if (!product.value) return []
-  const list: PageSection[] = [{ id: 'deskripsi', label: 'Deskripsi' }]
-  if (specs.value.length > 0) list.push({ id: 'spesifikasi', label: 'Spesifikasi' })
-  if (related.value.length > 0) list.push({ id: 'produk-serupa', label: 'Produk Serupa' })
-  return list
-})
-
-/** Header (64px) + pita menu section (±80px) + jarak; sama dengan scroll-mt-38 pada tiap section. */
-const SECTION_OFFSET = 152
-const activeSection = useScrollSpy(() => sections.value.map((s) => s.id), SECTION_OFFSET)
-
-function goToSection(id: string) {
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  document
-    .getElementById(id)
-    ?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
-}
-
-// ---- Tombol beli ringkas: muncul setelah kotak beli ter-scroll lewat ----
+// ---- Bar beli (mobile): muncul setelah kotak beli terlewati ----
 const orderBox = ref<HTMLElement | null>(null)
 const orderBoxPassed = ref(false)
 const footerInView = ref(false)
@@ -191,7 +230,7 @@ onMounted(() => {
   }
 })
 
-/** Bar beli di bawah layar khusus mobile; di desktop tombol ringkas ada di menu section. */
+/** Bar beli di bawah layar khusus mobile. */
 const mobileBuyBar = computed(
   () => !!product.value && isMobile.value && orderBoxPassed.value && !footerInView.value,
 )
@@ -326,21 +365,30 @@ const assurances = [
           >
             {{ product.name }}
           </h1>
-          <KeySpecChips :specs="product.specs" :limit="4" />
           <p class="font-display text-4xl font-bold text-primary-600">
             {{ formatRupiah(product.price) }}
           </p>
-          <p v-if="product.description" class="line-clamp-3 leading-relaxed text-surface-600">
+          <p
+            v-if="product.description"
+            id="product-description"
+            class="whitespace-pre-line leading-relaxed text-surface-600"
+            :class="{ 'line-clamp-4': longDescription && !descriptionExpanded }"
+          >
             {{ product.description }}
           </p>
           <button
-            v-if="product.description"
+            v-if="longDescription"
             type="button"
-            class="group inline-flex items-center gap-1.5 text-sm font-semibold text-primary-600"
-            @click="goToSection('deskripsi')"
+            class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-600"
+            aria-controls="product-description"
+            :aria-expanded="descriptionExpanded"
+            @click="descriptionExpanded = !descriptionExpanded"
           >
-            Baca selengkapnya
-            <i class="pi pi-arrow-down text-xs transition-transform group-hover:translate-y-0.5" />
+            {{ descriptionExpanded ? 'Tampilkan lebih sedikit' : 'Baca selengkapnya' }}
+            <i
+              class="pi pi-chevron-down text-xs transition-transform"
+              :class="{ 'rotate-180': descriptionExpanded }"
+            />
           </button>
         </div>
 
@@ -371,6 +419,62 @@ const assurances = [
           class="animate-fade-up rounded-xl border border-surface-200 bg-white p-5 [animation-delay:250ms]"
         >
           <template v-if="inStock">
+            <div v-if="models.length > 0 || colors.length > 0" class="mb-5 space-y-4">
+              <div v-if="models.length > 0">
+                <p id="model-label" class="mb-2 text-sm font-medium text-surface-700">
+                  Model: <span class="font-semibold text-surface-900">{{ selectedModel }}</span>
+                </p>
+                <div role="radiogroup" aria-labelledby="model-label" class="flex flex-wrap gap-2">
+                  <button
+                    v-for="model in models"
+                    :key="model.name"
+                    type="button"
+                    role="radio"
+                    :aria-checked="selectedModel === model.name"
+                    class="inline-flex min-h-11 items-center gap-2 rounded-lg border py-1 pr-3 text-sm font-medium transition-colors"
+                    :class="[
+                      imageIndexOf(model.image_id) >= 0 ? 'pl-1' : 'pl-3',
+                      selectedModel === model.name
+                        ? 'border-primary-500 bg-primary-50 text-primary-700 ring-1 ring-primary-500'
+                        : 'border-surface-200 text-surface-700 hover:border-surface-400',
+                    ]"
+                    @click="selectModel(model.name)"
+                  >
+                    <img
+                      v-if="imageIndexOf(model.image_id) >= 0"
+                      :src="product.images[imageIndexOf(model.image_id)]?.url"
+                      alt=""
+                      class="size-9 rounded-md object-cover"
+                    />
+                    {{ model.name }}
+                  </button>
+                </div>
+              </div>
+              <div v-if="colors.length > 0">
+                <p id="color-label" class="mb-2 text-sm font-medium text-surface-700">
+                  Warna: <span class="font-semibold text-surface-900">{{ selectedColor }}</span>
+                </p>
+                <div role="radiogroup" aria-labelledby="color-label" class="flex flex-wrap gap-2.5">
+                  <button
+                    v-for="color in colors"
+                    :key="color.name"
+                    v-tooltip.top="color.name"
+                    type="button"
+                    role="radio"
+                    :aria-checked="selectedColor === color.name"
+                    :aria-label="color.name"
+                    class="size-9 rounded-full ring-offset-2 transition-shadow"
+                    :class="
+                      selectedColor === color.name
+                        ? 'ring-2 ring-primary-500'
+                        : 'ring-1 ring-black/15 hover:ring-2 hover:ring-surface-400'
+                    "
+                    :style="{ backgroundColor: color.color_hex ?? undefined }"
+                    @click="selectedColor = color.name"
+                  />
+                </div>
+              </div>
+            </div>
             <div class="flex flex-wrap items-end gap-4">
               <div>
                 <label for="quantity" class="mb-1.5 block text-sm font-medium text-surface-700">
@@ -418,12 +522,12 @@ const assurances = [
               />
             </div>
             <RouterLink
-              v-if="inCart"
+              v-if="inCartQuantity > 0"
               :to="{ name: 'cart' }"
               class="mt-3 flex items-center justify-center gap-2 text-sm font-medium text-primary-600 hover:underline"
             >
               <i class="pi pi-shopping-cart text-xs" />
-              {{ inCart.quantity.toLocaleString('id-ID') }} di keranjang · Lihat keranjang
+              {{ inCartQuantity.toLocaleString('id-ID') }} di keranjang · Lihat keranjang
             </RouterLink>
             <p class="mt-3 text-xs leading-relaxed text-surface-500">
               Belum termasuk ongkos kirim. Ketersediaan dan harga akhir dikonfirmasi tim KENCANA
@@ -461,93 +565,19 @@ const assurances = [
       </div>
     </article>
 
-    <!-- Bagian bawah: menu sticky + section; menu berhenti menempel di akhir pembungkus ini -->
+    <!-- Bagian bawah: spesifikasi, keunggulan, produk serupa -->
     <div v-if="product && !loading" class="space-y-10 pt-1">
-      <!-- Pita sewarna latar menutupi celah antara header dan menu saat menempel -->
-      <div
-        class="sticky top-16 z-20 -mx-4 bg-surface-50/95 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6"
-      >
-        <nav
-          aria-label="Bagian halaman produk"
-          class="rounded-xl border border-surface-200 bg-white px-4 shadow-sm sm:px-5"
-        >
-          <div class="flex h-14 items-center gap-4">
-            <ul class="flex h-full min-w-0 items-stretch gap-6 overflow-x-auto">
-              <li v-for="section in sections" :key="section.id" class="flex">
-                <button
-                  type="button"
-                  class="relative whitespace-nowrap text-sm font-semibold transition-colors"
-                  :class="
-                    activeSection === section.id
-                      ? 'text-surface-900'
-                      : 'text-surface-500 hover:text-surface-800'
-                  "
-                  :aria-current="activeSection === section.id ? 'location' : undefined"
-                  @click="goToSection(section.id)"
-                >
-                  {{ section.label }}
-                  <span
-                    class="absolute inset-x-0 bottom-0 h-0.5 origin-left rounded-full bg-primary-500 transition-transform duration-300"
-                    :class="activeSection === section.id ? 'scale-x-100' : 'scale-x-0'"
-                  />
-                </button>
-              </li>
-            </ul>
-
-            <!-- Tombol beli ringkas (desktop) setelah kotak beli ter-scroll lewat -->
-            <div
-              class="ml-auto hidden items-center gap-4 transition-[opacity,translate] duration-300 md:flex"
-              :class="
-                orderBoxPassed ? 'opacity-100' : 'pointer-events-none translate-y-1 opacity-0'
-              "
-              :inert="!orderBoxPassed || undefined"
-            >
-              <span class="text-right leading-tight">
-                <span class="block max-w-60 truncate text-xs text-surface-500">
-                  {{ product.name }}
-                </span>
-                <span class="font-display text-xl font-bold text-primary-600">
-                  {{ formatRupiah(product.price) }}
-                </span>
-              </span>
-              <Button
-                as="a"
-                :href="orderUrl"
-                target="_blank"
-                rel="noopener"
-                :label="inStock ? 'Pesan via WhatsApp' : 'Tanyakan Ketersediaan'"
-                icon="pi pi-whatsapp"
-                size="small"
-                class="btn-shine btn-neon"
-              />
-            </div>
-          </div>
-        </nav>
-      </div>
-
-      <section id="deskripsi" class="scroll-mt-38 space-y-4">
-        <h2 class="font-display text-3xl font-bold uppercase text-surface-900">Deskripsi</h2>
-        <div class="rounded-xl border border-surface-200 bg-white p-6 sm:p-8">
-          <p
-            v-if="product.description"
-            class="max-w-3xl whitespace-pre-line leading-relaxed text-surface-600"
-          >
-            {{ product.description }}
-          </p>
-          <p v-else class="italic text-surface-400">Belum ada deskripsi.</p>
-        </div>
-      </section>
-
-      <section v-if="specs.length > 0" id="spesifikasi" class="scroll-mt-38 space-y-4">
+      <section v-if="specs.length > 0" id="spesifikasi" class="space-y-4">
         <h2 class="font-display text-3xl font-bold uppercase text-surface-900">Spesifikasi</h2>
         <div class="overflow-hidden rounded-xl border border-surface-200 bg-white">
           <!-- Spesifikasi kunci: angka besar; garis pemisah dari gap-px di atas latar abu -->
           <dl
             v-if="keySpecs.length > 0"
-            class="grid gap-px border-b border-surface-200 bg-surface-100"
+            class="grid gap-px bg-surface-100"
             :class="[
               keySpecs.length === 1 ? 'grid-cols-1' : 'grid-cols-2',
               KEY_SPEC_COLUMNS[keySpecs.length],
+              { 'border-b border-surface-200': otherSpecs.length > 0 },
             ]"
           >
             <div
@@ -563,27 +593,45 @@ const assurances = [
                 {{ spec.label }}
               </dt>
               <dd
-                class="font-display text-3xl font-bold leading-tight break-words text-primary-600 sm:text-4xl"
+                class="font-display font-bold leading-tight break-words text-primary-600"
+                :class="
+                  spec.value.length > LONG_KEY_SPEC
+                    ? 'text-2xl sm:text-[1.75rem]'
+                    : 'text-3xl sm:text-4xl'
+                "
               >
                 {{ spec.value }}
               </dd>
             </div>
           </dl>
-          <!-- Semua spesifikasi -->
-          <dl class="divide-y divide-surface-100">
+          <!-- Spesifikasi lain (yang kunci sudah tampil di atas); dua kolom di layar lebar -->
+          <dl
+            v-if="otherSpecs.length > 0"
+            class="grid px-5 py-2 sm:px-8 md:grid-cols-2 md:gap-x-12"
+          >
             <div
-              v-for="spec in specs"
+              v-for="spec in otherSpecs"
               :key="spec.label"
-              class="grid gap-1 px-5 py-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] sm:items-baseline sm:gap-6 sm:px-8"
+              class="flex items-baseline justify-between gap-6 border-t border-surface-100 py-3.5 first:border-t-0 md:nth-2:border-t-0"
             >
-              <dt class="text-sm text-surface-500">{{ spec.label }}</dt>
-              <dd class="font-medium break-words text-surface-900">{{ spec.value }}</dd>
+              <dt class="shrink-0 text-sm text-surface-500">{{ spec.label }}</dt>
+              <dd class="text-right font-medium break-words text-surface-900">{{ spec.value }}</dd>
             </div>
           </dl>
         </div>
       </section>
 
-      <section v-if="related.length > 0" id="produk-serupa" class="scroll-mt-38 space-y-5">
+      <section v-if="highlights.length > 0" id="keunggulan" class="space-y-4">
+        <div>
+          <h2 class="font-display text-3xl font-bold uppercase text-surface-900">Keunggulan</h2>
+          <p class="mt-1 text-sm text-surface-500">
+            Berlaku untuk semua produk {{ product.category.name }}.
+          </p>
+        </div>
+        <CategoryHighlights :highlights="highlights" />
+      </section>
+
+      <section v-if="related.length > 0" id="produk-serupa" class="space-y-5">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <h2 class="font-display text-3xl font-bold uppercase text-surface-900">
             Produk lain di {{ product.category.name }}
@@ -617,7 +665,9 @@ const assurances = [
       >
         <div class="flex items-center gap-3">
           <div class="min-w-0 flex-1">
-            <p class="truncate text-xs text-surface-500">{{ product.name }}</p>
+            <p class="truncate text-xs text-surface-500">
+              {{ variantChoice && inStock ? variantChoice : product.name }}
+            </p>
             <p class="font-display text-xl font-bold leading-tight text-primary-600">
               {{ formatRupiah(product.price) }}
             </p>
