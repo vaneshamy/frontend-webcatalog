@@ -23,10 +23,22 @@ export function createSpecRow(spec: ProductSpec): SpecRow {
   return { ...spec, key: nextRowKey++ }
 }
 
-/** Label yang sering dipakai; ditawarkan sebagai pintasan di form. */
-export const SPEC_SUGGESTIONS = ['Ketebalan', 'Panjang', 'Lebar', 'Mutu baja', 'Lapisan', 'Warna']
+/**
+ * Label yang sering dipakai; ditawarkan sebagai pintasan di form. Warna tidak termasuk:
+ * pilihan warna diatur di editor Varian, bukan sebagai spesifikasi.
+ */
+export const SPEC_SUGGESTIONS = ['Ketebalan', 'Panjang', 'Lebar', 'Mutu baja', 'Lapisan']
 
-/** Validasi yang sama dengan ProductRequest di backend, agar error tampil sebelum dikirim. */
+/** Label yang sudah punya tempat sendiri di bagian Varian, jadi tidak diisi lagi di sini. */
+const VARIANT_LABELS: Record<string, string> = {
+  warna: 'Warna diatur di bagian Varian.',
+  model: 'Model diatur di bagian Varian.',
+}
+
+/**
+ * Validasi yang sama dengan ProductRequest di backend, agar error tampil sebelum dikirim,
+ * ditambah penolakan label Warna/Model yang sudah diatur di Varian.
+ */
 export function validateSpecRows(rows: SpecRow[]): SpecErrors {
   const errors: SpecErrors = { rows: {} }
   const seen = new Set<string>()
@@ -34,6 +46,8 @@ export function validateSpecRows(rows: SpecRow[]): SpecErrors {
     const rowErrors: SpecRowErrors = {}
     const label = row.label.trim()
     if (!label) rowErrors.label = 'Label wajib diisi.'
+    else if (VARIANT_LABELS[label.toLowerCase()])
+      rowErrors.label = VARIANT_LABELS[label.toLowerCase()]
     else if (seen.has(label.toLowerCase())) rowErrors.label = 'Label tidak boleh sama.'
     if (!row.value.trim()) rowErrors.value = 'Nilai wajib diisi.'
     seen.add(label.toLowerCase())
