@@ -26,6 +26,11 @@ export interface Category {
   updated_at: string
 }
 
+/** Detail kategori untuk admin: jumlah produk per status (semua status, termasuk 0). */
+export interface CategoryDetail extends Category {
+  status_counts: Record<ProductStatus, number>
+}
+
 /** Batas keunggulan per kategori (sama dengan CategoryRequest::MAX_HIGHLIGHTS). */
 export const MAX_CATEGORY_HIGHLIGHTS = 6
 

@@ -1,14 +1,17 @@
 import { http } from './http'
-import type { Category, CategoryPayload, Wrapped } from '@/types'
+import type { Category, CategoryDetail, CategoryPayload, ProductStatus, Wrapped } from '@/types'
 
 export async function getCategories(): Promise<Category[]> {
   const { data } = await http.get<Wrapped<Category[]>>('/admin/categories')
   return data.data
 }
 
-export async function getCategory(id: number): Promise<Category> {
-  const { data } = await http.get<Wrapped<Category>>(`/admin/categories/${id}`)
-  return data.data
+/** Detail kategori beserta jumlah produknya per status. */
+export async function getCategory(id: number): Promise<CategoryDetail> {
+  const { data } = await http.get<
+    Wrapped<Category> & { meta: { status_counts: Record<ProductStatus, number> } }
+  >(`/admin/categories/${id}`)
+  return { ...data.data, status_counts: data.meta.status_counts }
 }
 
 export async function createCategory(payload: CategoryPayload): Promise<Category> {

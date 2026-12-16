@@ -1,35 +1,24 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
-import Dialog from 'primevue/dialog'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import InputText from 'primevue/inputtext'
 import Menu from 'primevue/menu'
 import type { MenuItem } from 'primevue/menuitem'
-import Message from 'primevue/message'
 import Tag from 'primevue/tag'
-import Textarea from 'primevue/textarea'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 
-import { createCategory, deleteCategory, getCategories, updateCategory } from '@/api/categories'
-import { getFieldErrors } from '@/api/http'
-import CategoryHighlightsEditor from '@/components/CategoryHighlightsEditor.vue'
+import { deleteCategory, getCategories } from '@/api/categories'
+import CategoryFormDialog from '@/components/CategoryFormDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
-import {
-  createHighlightRow,
-  hasHighlightErrors,
-  highlightErrorsFromServer,
-  toHighlightPayload,
-  validateHighlightRows,
-  type HighlightErrors,
-  type HighlightRow,
-} from '@/lib/categoryHighlights'
 import type { Category, CategoryHighlight } from '@/types'
 
+const router = useRouter()
 const toast = useToast()
 const confirm = useConfirm()
 
@@ -60,70 +49,17 @@ async function load() {
 onMounted(load)
 
 // ---- Form tambah/ubah ----
-type Field = 'name' | 'description'
-
 const dialogOpen = ref(false)
 const editing = ref<Category | null>(null)
-const form = reactive({ name: '', description: '' })
-const errors = ref<Partial<Record<Field, string>>>({})
-const saving = ref(false)
-const highlightRows = ref<HighlightRow[]>([])
-const highlightErrors = ref<HighlightErrors>({ rows: {} })
 
 function openCreate() {
   editing.value = null
-  Object.assign(form, { name: '', description: '' })
-  highlightRows.value = []
-  errors.value = {}
-  highlightErrors.value = { rows: {} }
   dialogOpen.value = true
 }
 
 function openEdit(category: Category) {
   editing.value = category
-  Object.assign(form, { name: category.name, description: category.description ?? '' })
-  highlightRows.value = (category.highlights ?? []).map(createHighlightRow)
-  errors.value = {}
-  highlightErrors.value = { rows: {} }
   dialogOpen.value = true
-}
-
-function validate(): boolean {
-  const e: Partial<Record<Field, string>> = {}
-  const name = form.name.trim()
-  if (!name) e.name = 'Nama kategori wajib diisi.'
-  else if (name.length > 100) e.name = 'Nama kategori maksimal 100 karakter.'
-  errors.value = e
-  highlightErrors.value = validateHighlightRows(highlightRows.value)
-  return Object.keys(e).length === 0 && !hasHighlightErrors(highlightErrors.value)
-}
-
-async function save() {
-  if (saving.value || !validate()) return
-  saving.value = true
-  const payload = {
-    name: form.name.trim(),
-    description: form.description.trim() || null,
-    highlights: toHighlightPayload(highlightRows.value),
-  }
-  try {
-    if (editing.value) {
-      await updateCategory(editing.value.id, payload)
-      toast.add({ severity: 'success', summary: 'Kategori diperbarui', life: 2500 })
-    } else {
-      await createCategory(payload)
-      toast.add({ severity: 'success', summary: 'Kategori ditambahkan', life: 2500 })
-    }
-    dialogOpen.value = false
-    await load()
-  } catch (err) {
-    // 422 → tampil di bawah field; error lain sudah di-toast oleh interceptor.
-    const fieldErrors = getFieldErrors(err)
-    errors.value = fieldErrors
-    highlightErrors.value = highlightErrorsFromServer(fieldErrors, highlightRows.value)
-  } finally {
-    saving.value = false
-  }
 }
 
 // ---- Hapus ----
@@ -169,6 +105,11 @@ const rowMenuItems = ref<MenuItem[]>([])
 function openRowMenu(event: Event, category: Category) {
   const hasProducts = category.products_count > 0
   rowMenuItems.value = [
+    {
+      label: 'Detail',
+      icon: 'pi pi-eye',
+      command: () => router.push({ name: 'admin-category-detail', params: { id: category.id } }),
+    },
     { label: 'Ubah', icon: 'pi pi-pencil', command: () => openEdit(category) },
     { separator: true },
     {
@@ -228,7 +169,12 @@ function openRowMenu(event: Event, category: Category) {
 
         <Column header="Nama">
           <template #body="{ data }">
-            <div class="font-medium text-surface-900">{{ data.name }}</div>
+            <RouterLink
+              :to="{ name: 'admin-category-detail', params: { id: data.id } }"
+              class="font-medium text-surface-900 hover:text-primary"
+            >
+              {{ data.name }}
+            </RouterLink>
             <div class="text-xs text-surface-500">{{ data.slug }}</div>
           </template>
         </Column>
@@ -295,67 +241,6 @@ function openRowMenu(event: Event, category: Category) {
       </Menu>
     </div>
 
-    <Dialog
-      v-model:visible="dialogOpen"
-      :header="editing ? 'Ubah Kategori' : 'Tambah Kategori'"
-      modal
-      :draggable="false"
-      class="w-full max-w-xl"
-      :breakpoints="{ '640px': '95vw' }"
-    >
-      <form id="category-form" class="space-y-5" novalidate @submit.prevent="save">
-        <div class="space-y-1.5">
-          <label for="category-name" class="block text-sm font-medium text-surface-700">
-            Nama <span class="text-red-500">*</span>
-          </label>
-          <InputText
-            id="category-name"
-            v-model="form.name"
-            maxlength="100"
-            autofocus
-            fluid
-            :invalid="!!errors.name"
-            @update:model-value="delete errors.name"
-          />
-          <Message v-if="errors.name" severity="error" size="small" variant="simple">
-            {{ errors.name }}
-          </Message>
-        </div>
-        <div class="space-y-1.5">
-          <label for="category-description" class="block text-sm font-medium text-surface-700">
-            Deskripsi
-          </label>
-          <Textarea
-            id="category-description"
-            v-model="form.description"
-            rows="3"
-            auto-resize
-            fluid
-            :invalid="!!errors.description"
-          />
-          <Message v-if="errors.description" severity="error" size="small" variant="simple">
-            {{ errors.description }}
-          </Message>
-        </div>
-        <CategoryHighlightsEditor v-model="highlightRows" v-model:errors="highlightErrors" />
-      </form>
-
-      <template #footer>
-        <Button
-          label="Batal"
-          severity="secondary"
-          variant="outlined"
-          :disabled="saving"
-          @click="dialogOpen = false"
-        />
-        <Button
-          type="submit"
-          form="category-form"
-          label="Simpan"
-          icon="pi pi-check"
-          :loading="saving"
-        />
-      </template>
-    </Dialog>
+    <CategoryFormDialog v-model:visible="dialogOpen" :category="editing" @saved="load" />
   </div>
 </template>

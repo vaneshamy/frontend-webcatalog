@@ -102,6 +102,12 @@ const router = createRouter({
           meta: { title: 'Kategori' },
         },
         {
+          path: 'categories/:id(\\d+)',
+          name: 'admin-category-detail',
+          component: () => import('@/views/admin/CategoryDetailView.vue'),
+          meta: { title: 'Detail Kategori' },
+        },
+        {
           path: 'products',
           name: 'admin-products',
           component: () => import('@/views/admin/ProductsView.vue'),

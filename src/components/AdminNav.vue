@@ -13,7 +13,12 @@ const items = [
     to: 'admin-dashboard',
     routes: ['admin-dashboard'],
   },
-  { label: 'Kategori', icon: 'pi pi-tags', to: 'admin-categories', routes: ['admin-categories'] },
+  {
+    label: 'Kategori',
+    icon: 'pi pi-tags',
+    to: 'admin-categories',
+    routes: ['admin-categories', 'admin-category-detail'],
+  },
   {
     label: 'Produk',
     icon: 'pi pi-box',
