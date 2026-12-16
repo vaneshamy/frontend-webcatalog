@@ -22,15 +22,15 @@ import {
   getProducts,
   updateProductStatus,
 } from '@/api/products'
-import EmptyState from '@/components/EmptyState.vue'
-import ProductImage from '@/components/ProductImage.vue'
-import StatusTag from '@/components/StatusTag.vue'
-import StockAdjustDialog from '@/components/StockAdjustDialog.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import ProductImage from '@/components/common/ProductImage.vue'
+import StatusTag from '@/components/admin/StatusTag.vue'
+import StockAdjustDialog from '@/components/admin/StockAdjustDialog.vue'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import { usePublishStockWarning } from '@/composables/usePublishStockWarning'
-import { LOW_STOCK_THRESHOLD } from '@/lib/company'
-import { formatDateTime, formatRupiah } from '@/lib/format'
+import { formatDateTime, formatNumber, formatRupiah } from '@/lib/format'
 import { STATUS_LABEL, STATUS_OPTIONS, isProductStatus } from '@/lib/status'
+import { stockLevel, type StockLevel } from '@/lib/stock'
 import {
   PRODUCT_SORT_FIELDS,
   type Category,
@@ -66,6 +66,12 @@ interface ProductFilters {
 
 const isSortField = (value: unknown): value is ProductSortField =>
   typeof value === 'string' && (PRODUCT_SORT_FIELDS as readonly string[]).includes(value)
+
+const STOCK_TEXT_CLASS: Record<StockLevel, string> = {
+  out: 'font-medium text-red-600',
+  low: 'font-medium text-amber-600',
+  ok: '',
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -594,16 +600,8 @@ function askDelete(product: Product) {
         </Column>
         <Column header="Stok" field="stock" sortable>
           <template #body="{ data }">
-            <span
-              :class="
-                data.stock === 0
-                  ? 'font-medium text-red-600'
-                  : data.stock <= LOW_STOCK_THRESHOLD
-                    ? 'font-medium text-amber-600'
-                    : ''
-              "
-            >
-              {{ data.stock.toLocaleString('id-ID') }}
+            <span :class="STOCK_TEXT_CLASS[stockLevel(data.stock)]">
+              {{ formatNumber(data.stock) }}
             </span>
           </template>
         </Column>

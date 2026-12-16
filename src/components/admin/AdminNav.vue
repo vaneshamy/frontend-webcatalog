@@ -2,7 +2,7 @@
 import { useRoute } from 'vue-router'
 
 import { CATALOG_PDF_URL } from '@/api/catalog'
-import BrandMark from '@/components/BrandMark.vue'
+import BrandMark from '@/components/common/BrandMark.vue'
 
 const route = useRoute()
 

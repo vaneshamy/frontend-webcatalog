@@ -80,14 +80,6 @@ export function getFieldErrors(error: unknown): Record<string, string> {
   )
 }
 
-/** Pesan utama dari server, atau fallback. */
-export function getErrorMessage(error: unknown, fallback = 'Terjadi kesalahan.'): string {
-  if (error instanceof AxiosError) {
-    return (error.response?.data as ApiErrorBody | undefined)?.message ?? fallback
-  }
-  return fallback
-}
-
 export function isNotFound(error: unknown): boolean {
   return error instanceof AxiosError && error.response?.status === 404
 }

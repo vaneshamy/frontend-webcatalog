@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import { useAuthStore } from '@/stores/auth'
+import { setPageTitle } from '@/lib/pageTitle'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -14,8 +15,6 @@ declare module 'vue-router' {
     fullBleed?: boolean
   }
 }
-
-const APP_NAME = import.meta.env.VITE_APP_NAME
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -183,7 +182,7 @@ router.beforeEach((to) => {
 })
 
 router.afterEach((to) => {
-  document.title = to.meta.title ? `${to.meta.title} · ${APP_NAME}` : APP_NAME
+  setPageTitle(to.meta.title)
 })
 
 export default router

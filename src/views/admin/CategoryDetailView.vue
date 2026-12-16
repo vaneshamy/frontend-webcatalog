@@ -9,13 +9,13 @@ import Skeleton from 'primevue/skeleton'
 import { getCategory } from '@/api/categories'
 import { isNotFound } from '@/api/http'
 import { getProducts } from '@/api/products'
-import CategoryFormDialog from '@/components/CategoryFormDialog.vue'
-import CategoryHighlights from '@/components/CategoryHighlights.vue'
-import EmptyState from '@/components/EmptyState.vue'
-import ProductImage from '@/components/ProductImage.vue'
-import StatusTag from '@/components/StatusTag.vue'
-import { formatDateTime, formatRupiah } from '@/lib/format'
-import { formatQuantity } from '@/lib/orderMessage'
+import CategoryFormDialog from '@/components/admin/CategoryFormDialog.vue'
+import CategoryHighlights from '@/components/common/CategoryHighlights.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import ProductImage from '@/components/common/ProductImage.vue'
+import StatusTag from '@/components/admin/StatusTag.vue'
+import { formatDateTime, formatQuantity, formatRupiah } from '@/lib/format'
+import { setPageTitle } from '@/lib/pageTitle'
 import { STATUS_HINT, STATUS_LABEL } from '@/lib/status'
 import { PRODUCT_STATUSES, type CategoryDetail, type Product } from '@/types'
 
@@ -44,7 +44,7 @@ async function load() {
     ])
     category.value = detail
     products.value = page.data
-    document.title = `${detail.name} · ${import.meta.env.VITE_APP_NAME}`
+    setPageTitle(detail.name)
   } catch (err) {
     problem.value = isNotFound(err) ? 'not-found' : 'error'
   } finally {

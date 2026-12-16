@@ -9,7 +9,7 @@ import { useToast } from 'primevue/usetoast'
 
 import { createCategory, updateCategory } from '@/api/categories'
 import { getFieldErrors } from '@/api/http'
-import CategoryHighlightsEditor from '@/components/CategoryHighlightsEditor.vue'
+import CategoryHighlightsEditor from '@/components/admin/CategoryHighlightsEditor.vue'
 import {
   createHighlightRow,
   hasHighlightErrors,

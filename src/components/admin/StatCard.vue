@@ -3,6 +3,7 @@ import { toRef } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
 import { useCountUp } from '@/composables/useCountUp'
+import { formatNumber } from '@/lib/format'
 
 const props = defineProps<{
   label: string
@@ -36,7 +37,7 @@ const displayValue = useCountUp(toRef(props, 'value'))
       </span>
     </div>
     <p class="font-display text-4xl font-bold leading-none tabular-nums text-surface-900">
-      {{ displayValue.toLocaleString('id-ID') }}
+      {{ formatNumber(displayValue) }}
     </p>
 
     <!-- Garis merah yang memanjang saat disorot -->

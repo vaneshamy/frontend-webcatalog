@@ -14,11 +14,11 @@ import {
   getCatalogCategories,
   getCatalogProducts,
 } from '@/api/catalog'
-import CatalogBook from '@/components/CatalogBook.vue'
-import EmptyState from '@/components/EmptyState.vue'
-import ProductCard from '@/components/ProductCard.vue'
-import RoofTruss from '@/components/RoofTruss.vue'
-import SitePreloader from '@/components/SitePreloader.vue'
+import CatalogBook from '@/components/catalog/CatalogBook.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import ProductCard from '@/components/catalog/ProductCard.vue'
+import RoofTruss from '@/components/common/RoofTruss.vue'
+import SitePreloader from '@/components/catalog/SitePreloader.vue'
 import { useCountUp } from '@/composables/useCountUp'
 import { useScrollProgress } from '@/composables/useScrollProgress'
 import { COMPANY, MAPS_URL, whatsappUrl } from '@/lib/company'

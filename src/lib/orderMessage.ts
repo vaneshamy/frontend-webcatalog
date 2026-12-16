@@ -1,4 +1,4 @@
-import { formatRupiah } from '@/lib/format'
+import { formatQuantity, formatRupiah } from '@/lib/format'
 import type { Order } from '@/types'
 
 /**
@@ -30,12 +30,6 @@ const GREETING = 'Halo KENCANA, saya ingin memesan:'
 const NAME_LABEL = 'Nama:'
 const ITEM_SEPARATOR = ' — '
 const VARIANT_INDENT = '   '
-
-/** "10 batang"; tanpa satuan cukup angkanya. */
-export function formatQuantity(quantity: number, unit?: string | null): string {
-  const amount = quantity.toLocaleString('id-ID')
-  return unit ? `${amount} ${unit}` : amount
-}
 
 export function buildOrderMessage(items: OrderMessageItem[], customerName = ''): string {
   const lines = items.flatMap((item, index) => [

@@ -4,7 +4,7 @@ import Paginator, { type PageState } from 'primevue/paginator'
 import Skeleton from 'primevue/skeleton'
 
 import { getStockMovements } from '@/api/stock'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, formatNumber } from '@/lib/format'
 import type { PaginationMeta, StockMovement } from '@/types'
 
 /**
@@ -47,8 +47,8 @@ watch(
   { immediate: true },
 )
 
-const formatQuantity = (quantity: number) =>
-  `${quantity > 0 ? '+' : quantity < 0 ? '−' : '±'}${Math.abs(quantity).toLocaleString('id-ID')}`
+const formatSignedQuantity = (quantity: number) =>
+  `${quantity > 0 ? '+' : quantity < 0 ? '−' : '±'}${formatNumber(Math.abs(quantity))}`
 </script>
 
 <template>
@@ -85,7 +85,7 @@ const formatQuantity = (quantity: number) =>
                   : 'text-green-600'
             "
           >
-            {{ formatQuantity(movement.quantity) }}
+            {{ formatSignedQuantity(movement.quantity) }}
           </span>
           <span class="min-w-0 flex-1">
             <span class="block text-sm font-medium text-surface-900">
@@ -108,7 +108,7 @@ const formatQuantity = (quantity: number) =>
           <span class="shrink-0 text-right text-xs text-surface-500">
             Stok
             <span class="block text-sm font-semibold text-surface-800 tabular-nums">
-              {{ movement.stock_after.toLocaleString('id-ID') }}
+              {{ formatNumber(movement.stock_after) }}
             </span>
           </span>
         </li>

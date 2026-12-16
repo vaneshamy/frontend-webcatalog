@@ -7,11 +7,11 @@ import DataTable from 'primevue/datatable'
 import Skeleton from 'primevue/skeleton'
 
 import { getDashboard } from '@/api/dashboard'
-import EmptyState from '@/components/EmptyState.vue'
-import ProductImage from '@/components/ProductImage.vue'
-import StatCard from '@/components/StatCard.vue'
-import StatusTag from '@/components/StatusTag.vue'
-import { formatDateTime, formatRupiah } from '@/lib/format'
+import EmptyState from '@/components/common/EmptyState.vue'
+import ProductImage from '@/components/common/ProductImage.vue'
+import StatCard from '@/components/admin/StatCard.vue'
+import StatusTag from '@/components/admin/StatusTag.vue'
+import { formatDateTime, formatNumber, formatRupiah } from '@/lib/format'
 import { useAuthStore } from '@/stores/auth'
 import type { DashboardSummary } from '@/types'
 
@@ -285,7 +285,7 @@ const today = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(new
                 </span>
                 <span class="w-16 shrink-0 text-right">
                   <span class="block font-display text-2xl font-bold leading-none tabular-nums">
-                    {{ item.sold.toLocaleString('id-ID') }}
+                    {{ formatNumber(item.sold) }}
                   </span>
                   <span class="text-xs text-surface-500">terjual</span>
                 </span>

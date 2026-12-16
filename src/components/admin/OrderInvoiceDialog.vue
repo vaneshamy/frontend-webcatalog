@@ -5,9 +5,9 @@ import Dialog from 'primevue/dialog'
 import { useToast } from 'primevue/usetoast'
 
 import { downloadOrderInvoice } from '@/api/orders'
-import OrderStatusTag from '@/components/OrderStatusTag.vue'
+import OrderStatusTag from '@/components/admin/OrderStatusTag.vue'
 import { whatsappUrlFor } from '@/lib/company'
-import { formatDateTime, formatRupiah } from '@/lib/format'
+import { formatDateTime, formatNumber, formatRupiah } from '@/lib/format'
 import { buildInvoiceMessage } from '@/lib/orderMessage'
 import type { Order } from '@/types'
 
@@ -88,7 +88,7 @@ function close() {
         >
           <span class="min-w-0">
             <span class="font-medium text-surface-900">{{ item.product_name }}</span>
-            <span class="text-surface-500"> × {{ item.quantity.toLocaleString('id-ID') }} </span>
+            <span class="text-surface-500"> × {{ formatNumber(item.quantity) }} </span>
           </span>
           <span class="shrink-0 tabular-nums text-surface-700">
             {{ formatRupiah(item.subtotal) }}

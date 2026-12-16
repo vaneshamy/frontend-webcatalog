@@ -8,14 +8,18 @@ import { useToast } from 'primevue/usetoast'
 
 import { getCatalogProduct, getCatalogProducts } from '@/api/catalog'
 import { isNotFound } from '@/api/http'
-import CategoryHighlights from '@/components/CategoryHighlights.vue'
-import EmptyState from '@/components/EmptyState.vue'
-import ProductCard from '@/components/ProductCard.vue'
-import ProductImage from '@/components/ProductImage.vue'
-import { COMPANY, LOW_STOCK_THRESHOLD, whatsappUrl } from '@/lib/company'
-import { formatRupiah } from '@/lib/format'
-import { buildOrderMessage, formatQuantity } from '@/lib/orderMessage'
+import CategoryHighlights from '@/components/common/CategoryHighlights.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import ProductCard from '@/components/catalog/ProductCard.vue'
+import ProductGalleryViewer from '@/components/catalog/ProductGalleryViewer.vue'
+import ProductSpecSheet from '@/components/catalog/ProductSpecSheet.vue'
+import SectionHeading from '@/components/catalog/SectionHeading.vue'
+import { COMPANY, whatsappUrl } from '@/lib/company'
+import { formatNumber, formatQuantity, formatRupiah } from '@/lib/format'
+import { buildOrderMessage } from '@/lib/orderMessage'
+import { setPageTitle } from '@/lib/pageTitle'
 import { describeVariantChoice } from '@/lib/productVariants'
+import { stockLevel } from '@/lib/stock'
 import { cartLineKey, useCartStore } from '@/stores/cart'
 import { useUiStore } from '@/stores/ui'
 import type { Product } from '@/types'
@@ -25,9 +29,6 @@ const route = useRoute()
 const product = ref<Product | null>(null)
 /** Indeks gambar yang tampil besar di galeri (0 = cover). */
 const activeImage = ref(0)
-const shownImageUrl = computed(
-  () => product.value?.images[activeImage.value]?.url ?? product.value?.image_url ?? null,
-)
 const loading = ref(true)
 /** 'not-found' = produk tidak ada / belum published; 'error' = gagal memuat. */
 const problem = ref<'not-found' | 'error' | null>(null)
@@ -54,12 +55,6 @@ const variantChoice = computed(() =>
 function imageIndexOf(imageId: number | null): number {
   if (imageId === null) return -1
   return product.value?.images.findIndex((image) => image.id === imageId) ?? -1
-}
-
-/** Geser galeri (tombol panah); berputar di ujung. */
-function stepImage(delta: -1 | 1) {
-  const count = product.value?.images.length ?? 0
-  if (count > 1) activeImage.value = (activeImage.value + delta + count) % count
 }
 
 /** Model yang punya foto langsung ditampilkan di galeri. */
@@ -108,7 +103,7 @@ async function load(slug: string) {
     selectedModel.value = models.value[0]?.name ?? null
     selectedColor.value = colors.value[0]?.name ?? null
     showModelImage()
-    document.title = `${product.value.name} · ${import.meta.env.VITE_APP_NAME}`
+    setPageTitle(product.value.name)
     loadRelated(product.value)
   } catch (err) {
     problem.value = isNotFound(err) ? 'not-found' : 'error'
@@ -131,7 +126,7 @@ function retry() {
 
 // ---- Pemesanan lewat WhatsApp ----
 const inStock = computed(() => (product.value?.stock ?? 0) > 0)
-const lowStock = computed(() => inStock.value && product.value!.stock <= LOW_STOCK_THRESHOLD)
+const lowStock = computed(() => stockLevel(product.value?.stock ?? 0) === 'low')
 const estimatedTotal = computed(() => (product.value?.price ?? 0) * quantity.value)
 
 const orderUrl = computed(() => {
@@ -176,25 +171,13 @@ function addToCart() {
   toast.add({
     severity: 'success',
     summary: 'Masuk keranjang',
-    detail: `${product.value.name}${variant ? ` (${variant})` : ''} ×${line?.quantity.toLocaleString('id-ID')}`,
+    detail: `${product.value.name}${variant ? ` (${variant})` : ''} ×${formatNumber(line?.quantity ?? 0)}`,
     life: 2500,
   })
 }
 
 // ---- Spesifikasi ----
 const specs = computed(() => product.value?.specs ?? [])
-const keySpecs = computed(() => specs.value.filter((spec) => spec.is_key))
-/** Nilai kunci yang lebih panjang (mis. "Potong sesuai pesanan") dikecilkan agar tetap satu baris. */
-const LONG_KEY_SPEC = 12
-const otherSpecs = computed(() => specs.value.filter((spec) => !spec.is_key))
-/** Kolom grid angka besar di layar lebar mengikuti jumlah spesifikasi kunci (maks. 4). */
-const KEY_SPEC_COLUMNS = [
-  '',
-  'lg:grid-cols-1',
-  'lg:grid-cols-2',
-  'lg:grid-cols-3',
-  'lg:grid-cols-4',
-]
 
 /** Keunggulan diatur per kategori, berlaku untuk semua produknya. */
 const highlights = computed(() => product.value?.category.highlights ?? [])
@@ -326,61 +309,13 @@ const assurances = [
     </EmptyState>
 
     <article v-else class="grid gap-10 lg:grid-cols-12 lg:gap-14">
-      <!-- Galeri -->
-      <div class="animate-scale-in lg:col-span-7">
-        <div
-          class="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-surface-200 bg-white"
-        >
-          <ProductImage :key="shownImageUrl ?? ''" :src="shownImageUrl" :alt="product.name" />
-          <template v-if="product.images.length > 1">
-            <button
-              type="button"
-              class="absolute top-1/2 left-4 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-surface-800 shadow-sm ring-1 ring-black/5 transition hover:bg-white focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
-              aria-label="Gambar sebelumnya"
-              @click="stepImage(-1)"
-            >
-              <i class="pi pi-chevron-left text-sm" />
-            </button>
-            <button
-              type="button"
-              class="absolute top-1/2 right-4 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-surface-800 shadow-sm ring-1 ring-black/5 transition hover:bg-white focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
-              aria-label="Gambar berikutnya"
-              @click="stepImage(1)"
-            >
-              <i class="pi pi-chevron-right text-sm" />
-            </button>
-            <span
-              class="absolute right-4 bottom-4 rounded-full bg-surface-900/75 px-2.5 py-1 text-xs font-medium tabular-nums text-white backdrop-blur-sm"
-              aria-live="polite"
-            >
-              {{ activeImage + 1 }} / {{ product.images.length }}
-            </span>
-          </template>
-        </div>
-        <div
-          v-if="product.images.length > 1"
-          class="-mx-1 mt-3 flex gap-3 overflow-x-auto p-1"
-          role="group"
-          aria-label="Pilih gambar produk"
-        >
-          <button
-            v-for="(image, index) in product.images"
-            :key="image.id"
-            type="button"
-            class="aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-lg bg-white ring-offset-2 ring-offset-surface-50 transition sm:w-28"
-            :class="
-              index === activeImage
-                ? 'ring-2 ring-surface-900'
-                : 'opacity-60 ring-1 ring-surface-200 hover:opacity-100'
-            "
-            :aria-label="`Gambar ${index + 1} dari ${product.images.length}`"
-            :aria-pressed="index === activeImage"
-            @click="activeImage = index"
-          >
-            <ProductImage :src="image.url" :alt="''" />
-          </button>
-        </div>
-      </div>
+      <ProductGalleryViewer
+        v-model="activeImage"
+        :images="product.images"
+        :fallback-url="product.image_url"
+        :alt="product.name"
+        class="animate-scale-in lg:col-span-7"
+      />
 
       <!-- Info & pemesanan: menempel saat galeri di-scroll (desktop) -->
       <div class="lg:col-span-5">
@@ -557,7 +492,7 @@ const assurances = [
                   class="flex items-center justify-center gap-2 pt-1 text-sm font-medium text-surface-700 underline-offset-4 hover:underline"
                 >
                   <i class="pi pi-shopping-cart text-xs" />
-                  {{ inCartQuantity.toLocaleString('id-ID') }} di keranjang · Lihat keranjang
+                  {{ formatNumber(inCartQuantity) }} di keranjang · Lihat keranjang
                 </RouterLink>
               </div>
               <p class="text-xs leading-relaxed text-surface-500">
@@ -609,99 +544,23 @@ const assurances = [
     <!-- Bagian bawah: spesifikasi, keunggulan, produk serupa -->
     <div v-if="product && !loading" class="space-y-16 pt-6 sm:space-y-20">
       <section v-if="specs.length > 0" id="spesifikasi" class="space-y-6">
-        <header>
-          <p class="text-xs font-semibold uppercase tracking-[0.25em] text-primary-600">
-            Detail teknis
-          </p>
-          <h2
-            class="mt-2 font-display text-3xl font-bold uppercase tracking-tight text-surface-900 sm:text-4xl"
-          >
-            Spesifikasi
-          </h2>
-        </header>
-        <div class="overflow-hidden rounded-2xl border border-surface-200 bg-white">
-          <!-- Spesifikasi kunci: angka besar; garis pemisah dari gap-px di atas latar abu -->
-          <dl
-            v-if="keySpecs.length > 0"
-            class="grid gap-px bg-surface-100"
-            :class="[
-              keySpecs.length === 1 ? 'grid-cols-1' : 'grid-cols-2',
-              KEY_SPEC_COLUMNS[keySpecs.length],
-              { 'border-b border-surface-200': otherSpecs.length > 0 },
-            ]"
-          >
-            <div
-              v-for="(spec, index) in keySpecs"
-              :key="spec.label"
-              class="flex flex-col gap-3 bg-white px-5 py-8 sm:px-8"
-              :class="{
-                'col-span-2 lg:col-span-1':
-                  keySpecs.length > 1 && index === keySpecs.length - 1 && index % 2 === 0,
-              }"
-            >
-              <dt
-                class="border-l-2 border-primary-500 pl-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-surface-500"
-              >
-                {{ spec.label }}
-              </dt>
-              <dd
-                class="font-display font-bold leading-tight break-words text-surface-900"
-                :class="
-                  spec.value.length > LONG_KEY_SPEC
-                    ? 'text-2xl sm:text-[1.75rem]'
-                    : 'text-3xl sm:text-4xl'
-                "
-              >
-                {{ spec.value }}
-              </dd>
-            </div>
-          </dl>
-          <!-- Spesifikasi lain (yang kunci sudah tampil di atas); dua kolom di layar lebar -->
-          <dl
-            v-if="otherSpecs.length > 0"
-            class="grid px-5 py-2 sm:px-8 md:grid-cols-2 md:gap-x-12"
-          >
-            <div
-              v-for="spec in otherSpecs"
-              :key="spec.label"
-              class="flex items-baseline justify-between gap-6 border-t border-surface-100 py-3.5 first:border-t-0 md:nth-2:border-t-0"
-            >
-              <dt class="shrink-0 text-sm text-surface-500">{{ spec.label }}</dt>
-              <dd class="text-right font-medium break-words text-surface-900">{{ spec.value }}</dd>
-            </div>
-          </dl>
-        </div>
+        <SectionHeading eyebrow="Detail teknis" title="Spesifikasi" />
+        <ProductSpecSheet :specs="specs" />
       </section>
 
       <section v-if="highlights.length > 0" id="keunggulan" class="space-y-6">
-        <header>
-          <p class="text-xs font-semibold uppercase tracking-[0.25em] text-primary-600">
-            Mengapa {{ product.category.name }}
-          </p>
-          <h2
-            class="mt-2 font-display text-3xl font-bold uppercase tracking-tight text-surface-900 sm:text-4xl"
-          >
-            Keunggulan
-          </h2>
-          <p class="mt-2 text-sm text-surface-500">
-            Berlaku untuk semua produk {{ product.category.name }}.
-          </p>
-        </header>
+        <SectionHeading :eyebrow="`Mengapa ${product.category.name}`" title="Keunggulan">
+          Berlaku untuk semua produk {{ product.category.name }}.
+        </SectionHeading>
         <CategoryHighlights :highlights="highlights" />
       </section>
 
       <section v-if="related.length > 0" id="produk-serupa" class="space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-3">
-          <header>
-            <p class="text-xs font-semibold uppercase tracking-[0.25em] text-primary-600">
-              Lengkapi kebutuhan
-            </p>
-            <h2
-              class="mt-2 font-display text-3xl font-bold uppercase tracking-tight text-surface-900 sm:text-4xl"
-            >
-              Produk lain di {{ product.category.name }}
-            </h2>
-          </header>
+          <SectionHeading
+            eyebrow="Lengkapi kebutuhan"
+            :title="`Produk lain di ${product.category.name}`"
+          />
           <RouterLink
             :to="{ name: 'catalog', query: { category: product.category.slug } }"
             class="text-sm font-semibold text-surface-600 transition-colors hover:text-primary-500"

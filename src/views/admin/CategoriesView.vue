@@ -14,8 +14,8 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 
 import { deleteCategory, getCategories } from '@/api/categories'
-import CategoryFormDialog from '@/components/CategoryFormDialog.vue'
-import EmptyState from '@/components/EmptyState.vue'
+import CategoryFormDialog from '@/components/admin/CategoryFormDialog.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
 import type { Category, CategoryHighlight } from '@/types'
 
 const router = useRouter()

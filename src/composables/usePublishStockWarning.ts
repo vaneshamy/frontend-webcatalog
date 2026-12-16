@@ -1,6 +1,6 @@
 import { useToast } from 'primevue/usetoast'
 
-import { LOW_STOCK_THRESHOLD } from '@/lib/company'
+import { stockLevel } from '@/lib/stock'
 import { useStockAlertsStore } from '@/stores/stockAlerts'
 import type { Product } from '@/types'
 
@@ -17,7 +17,7 @@ export function usePublishStockWarning() {
   return function warnIfPublishedWithLowStock(products: StockInfo[]) {
     stockAlerts.refresh()
 
-    const risky = products.filter((p) => p.status === 'published' && p.stock <= LOW_STOCK_THRESHOLD)
+    const risky = products.filter((p) => p.status === 'published' && stockLevel(p.stock) !== 'ok')
     if (risky.length === 0) return
 
     const outOfStock = risky.filter((p) => p.stock === 0)

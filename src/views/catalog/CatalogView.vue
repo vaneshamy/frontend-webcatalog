@@ -10,9 +10,9 @@ import Select from 'primevue/select'
 import Skeleton from 'primevue/skeleton'
 
 import { CATALOG_PDF_URL, getCatalogCategories, getCatalogProducts } from '@/api/catalog'
-import CategoryHighlights from '@/components/CategoryHighlights.vue'
-import EmptyState from '@/components/EmptyState.vue'
-import ProductCard from '@/components/ProductCard.vue'
+import CategoryHighlights from '@/components/common/CategoryHighlights.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import ProductCard from '@/components/catalog/ProductCard.vue'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import type { Category, PaginationMeta, Product } from '@/types'
 

@@ -2,8 +2,8 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import Tag from 'primevue/tag'
 
-import KeySpecChips from '@/components/KeySpecChips.vue'
-import ProductImage from '@/components/ProductImage.vue'
+import KeySpecChips from '@/components/catalog/KeySpecChips.vue'
+import ProductImage from '@/components/common/ProductImage.vue'
 import { formatRupiah } from '@/lib/format'
 import type { Product } from '@/types'
 

@@ -6,14 +6,15 @@ import Skeleton from 'primevue/skeleton'
 
 import { isNotFound } from '@/api/http'
 import { getProduct } from '@/api/products'
-import EmptyState from '@/components/EmptyState.vue'
-import ProductImage from '@/components/ProductImage.vue'
-import StatusTag from '@/components/StatusTag.vue'
-import StockAdjustDialog from '@/components/StockAdjustDialog.vue'
-import StockHistory from '@/components/StockHistory.vue'
-import { LOW_STOCK_THRESHOLD } from '@/lib/company'
-import { formatDateTime, formatRupiah } from '@/lib/format'
+import EmptyState from '@/components/common/EmptyState.vue'
+import ProductImage from '@/components/common/ProductImage.vue'
+import StatusTag from '@/components/admin/StatusTag.vue'
+import StockAdjustDialog from '@/components/admin/StockAdjustDialog.vue'
+import StockHistory from '@/components/admin/StockHistory.vue'
+import { formatDateTime, formatNumber, formatRupiah } from '@/lib/format'
+import { setPageTitle } from '@/lib/pageTitle'
 import { STATUS_HINT } from '@/lib/status'
+import { STOCK_LEVEL_LABEL, stockLevel, type StockLevel } from '@/lib/stock'
 import type { Product } from '@/types'
 
 /**
@@ -39,7 +40,7 @@ async function load() {
   activeImage.value = 0
   try {
     product.value = await getProduct(productId.value)
-    document.title = `${product.value.name} · ${import.meta.env.VITE_APP_NAME}`
+    setPageTitle(product.value.name)
     stockDialogOpen.value = route.query['ubah-stok'] === '1'
   } catch (err) {
     problem.value = isNotFound(err) ? 'not-found' : 'error'
@@ -71,12 +72,14 @@ function variantImageIndex(imageId: number | null): number {
   return product.value.images.findIndex((image) => image.id === imageId)
 }
 
+const STOCK_LEVEL_CLASS: Record<StockLevel, string> = {
+  out: 'bg-red-50 text-red-700',
+  low: 'bg-amber-50 text-amber-700',
+  ok: 'bg-green-50 text-green-700',
+}
 const stockState = computed(() => {
-  const stock = product.value?.stock ?? 0
-  if (stock === 0) return { label: 'Stok habis', class: 'bg-red-50 text-red-700' }
-  if (stock <= LOW_STOCK_THRESHOLD)
-    return { label: 'Stok menipis', class: 'bg-amber-50 text-amber-700' }
-  return { label: 'Stok aman', class: 'bg-green-50 text-green-700' }
+  const level = stockLevel(product.value?.stock ?? 0)
+  return { label: STOCK_LEVEL_LABEL[level], class: STOCK_LEVEL_CLASS[level] }
 })
 
 const catalogUrl = computed(() =>
@@ -218,7 +221,7 @@ function onStockSaved(updated: Product) {
               <dt class="text-xs text-surface-500">Stok</dt>
               <dd class="mt-1 flex flex-wrap items-baseline gap-2">
                 <span class="font-display text-2xl font-bold text-surface-900 tabular-nums">
-                  {{ product.stock.toLocaleString('id-ID') }}
+                  {{ formatNumber(product.stock) }}
                   <span class="font-sans text-xs font-normal text-surface-500">
                     {{ product.unit }}
                   </span>

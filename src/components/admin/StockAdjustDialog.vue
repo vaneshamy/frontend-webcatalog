@@ -12,6 +12,7 @@ import { useToast } from 'primevue/usetoast'
 import { getFieldErrors } from '@/api/http'
 import { createStockMovement } from '@/api/stock'
 import { usePublishStockWarning } from '@/composables/usePublishStockWarning'
+import { formatNumber } from '@/lib/format'
 import type {
   Product,
   StockDirection,
@@ -152,9 +153,7 @@ async function submit() {
       <p class="text-sm text-surface-600">
         <span class="font-medium text-surface-900">{{ product.name }}</span>
         · stok saat ini
-        <span class="font-semibold text-surface-900">{{
-          product.stock.toLocaleString('id-ID')
-        }}</span>
+        <span class="font-semibold text-surface-900">{{ formatNumber(product.stock) }}</span>
       </p>
 
       <SelectButton
@@ -246,10 +245,10 @@ async function submit() {
       >
         <span>{{ insufficient ? 'Stok tidak cukup' : 'Stok setelah disimpan' }}</span>
         <span class="font-display text-xl font-bold tabular-nums">
-          {{ product.stock.toLocaleString('id-ID') }}
+          {{ formatNumber(product.stock) }}
           <i class="pi pi-arrow-right mx-1 text-xs" />
           <span :class="insufficient ? 'text-red-600' : 'text-surface-900'">
-            {{ stockAfter === null ? '–' : stockAfter.toLocaleString('id-ID') }}
+            {{ stockAfter === null ? '–' : formatNumber(stockAfter) }}
           </span>
         </span>
       </div>

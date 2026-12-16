@@ -6,14 +6,14 @@ import Skeleton from 'primevue/skeleton'
 
 import { isNotFound } from '@/api/http'
 import { getOrder } from '@/api/orders'
-import EmptyState from '@/components/EmptyState.vue'
-import OrderInvoiceDialog from '@/components/OrderInvoiceDialog.vue'
-import OrderStatusTag from '@/components/OrderStatusTag.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import OrderInvoiceDialog from '@/components/admin/OrderInvoiceDialog.vue'
+import OrderStatusTag from '@/components/admin/OrderStatusTag.vue'
 import { useOrderStatusChange, type OrderStatusTarget } from '@/composables/useOrderStatusChange'
 import { whatsappUrlFor } from '@/lib/company'
-import { formatDateTime, formatRupiah } from '@/lib/format'
-import { formatQuantity } from '@/lib/orderMessage'
+import { formatDateTime, formatNumber, formatQuantity, formatRupiah } from '@/lib/format'
 import { ORDER_STATUS_ACTION } from '@/lib/orderStatus'
+import { setPageTitle } from '@/lib/pageTitle'
 import type { Order, OrderItem } from '@/types'
 
 /** Penjelasan singkat status untuk admin. */
@@ -36,7 +36,7 @@ async function load() {
   problem.value = null
   try {
     order.value = await getOrder(orderId.value)
-    document.title = `${order.value.code} · ${import.meta.env.VITE_APP_NAME}`
+    setPageTitle(order.value.code)
     // Baru disimpan (?nota=1) → nota langsung tampil; query dihapus agar refresh tidak membukanya lagi.
     if (route.query.nota === '1') {
       invoiceOpen.value = true
@@ -197,8 +197,7 @@ function lacksStock(item: OrderItem): boolean {
                     Produk sudah dihapus
                   </span>
                   <span v-else-if="lacksStock(item)" class="block text-xs text-amber-700">
-                    Stok saat ini {{ item.product.stock.toLocaleString('id-ID') }}, kurang untuk
-                    dikonfirmasi
+                    Stok saat ini {{ formatNumber(item.product.stock) }}, kurang untuk dikonfirmasi
                   </span>
                 </td>
                 <td class="px-3 py-3 text-right tabular-nums">

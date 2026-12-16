@@ -113,21 +113,30 @@ Buka **http://localhost:5173**.
 
 ```
 src/
-├── api/            http.ts (instance Axios + interceptor), auth, catalog, categories, products, dashboard
-├── components/     ProductCard, StatCard, StatusTag, ImageCropper, RoofTruss, BrandMark, EmptyState, ...
-├── composables/    useDebouncedRef (pencarian), useCountUp (animasi angka dashboard)
-├── layouts/        PublicLayout (navbar publik: beranda & katalog), AuthLayout (login & reset), AdminLayout (sidebar + topbar)
-├── lib/            format (Rupiah, tanggal), status, toast, token (penyimpanan token)
-├── router/         daftar route + guard requiresAuth / guestOnly
-├── stores/         auth.ts (Pinia: token, user, login, logout), stockAlerts.ts (notifikasi stok)
-├── components/     … StockAdjustDialog (Ubah Stok), StockHistory (riwayat stok)
-├── types/          kontrak data API (Product, Category, Paginated, ...)
+├── api/            http.ts (instance Axios + interceptor) + satu modul per resource: auth, catalog, categories, products, orders, stock, dashboard
+├── components/
+│   ├── admin/      komponen backoffice: AdminNav, StatCard, StatusTag, dialog & editor form (CategoryFormDialog,
+│   │               ProductGalleryEditor, ProductSpecsEditor, ProductVariantsEditor, StockAdjustDialog, ...)
+│   ├── catalog/    komponen halaman publik: ProductCard, ProductGalleryViewer, ProductSpecSheet, SectionHeading,
+│   │               CatalogBook, SitePreloader, WhatsAppWidget, ...
+│   └── common/     dipakai keduanya: ProductImage, EmptyState, CategoryHighlights, BrandMark, RoofTruss
+├── composables/    logika reaktif yang dipakai ulang: useDebouncedRef, useCountUp, usePublishStockWarning, ...
+├── layouts/        PublicLayout (navbar publik), AuthLayout (login & reset), AdminLayout (sidebar + topbar)
+├── lib/            fungsi murni tanpa UI: format (Rupiah, angka, jumlah, tanggal), stock (level stok), pageTitle,
+│                   status, orderMessage (pesan WhatsApp), productGallery/productSpecs/productVariants (baris form ↔ payload)
+├── router/         daftar route + guard requiresAuth / guestOnly + judul tab
+├── stores/         Pinia: auth (token & user), cart (keranjang), stockAlerts (notifikasi stok), ui
+├── types/          kontrak data API (Product, Category, Order, Paginated, ...) + konstanta yang sama dengan backend
 └── views/
-    ├── HomeView    beranda pengunjung (preloader, kategori, produk terbaru)
-    ├── catalog/    CatalogView, ProductDetailView
+    ├── HomeView    beranda pengunjung
+    ├── catalog/    CatalogView, ProductDetailView, CartView
     ├── auth/       LoginView, ForgotPasswordView, ResetPasswordView
-    └── admin/      DashboardView, CategoriesView, ProductsView, ProductDetailView, ProductFormView
+    └── admin/      Dashboard, Categories + CategoryDetail, Products + ProductDetail + ProductForm, Orders + OrderDetail + OrderForm
 ```
+
+Aturan penempatan: komponen yang hanya dipakai satu area masuk `components/admin` atau `components/catalog`;
+logika tanpa template masuk `lib/` (fungsi murni) atau `composables/` (butuh reaktivitas/lifecycle Vue);
+setiap pemanggilan HTTP lewat `src/api/`, tidak langsung dari view.
 
 ### Alur data
 

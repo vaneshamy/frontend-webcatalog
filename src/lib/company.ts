@@ -42,6 +42,3 @@ export function whatsappUrlFor(phone: string, message: string): string {
   const digits = phone.replace(/\D/g, '').replace(/^0/, '62')
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
 }
-
-/** Batas stok yang dianggap "terbatas" di katalog. */
-export const LOW_STOCK_THRESHOLD = 10

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 
-import RoofTruss from '@/components/RoofTruss.vue'
+import RoofTruss from '@/components/common/RoofTruss.vue'
 
 /**
  * Animasi pembuka saat pengunjung pertama kali membuka beranda.

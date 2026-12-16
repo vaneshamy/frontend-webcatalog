@@ -14,8 +14,8 @@ import { useToast } from 'primevue/usetoast'
 import { getFieldErrors, isNotFound } from '@/api/http'
 import { createOrder, getOrder, updateOrder } from '@/api/orders'
 import { getProducts } from '@/api/products'
-import EmptyState from '@/components/EmptyState.vue'
-import { formatRupiah } from '@/lib/format'
+import EmptyState from '@/components/common/EmptyState.vue'
+import { formatNumber, formatRupiah } from '@/lib/format'
 import { parseOrderMessage } from '@/lib/orderMessage'
 import type { Order, OrderFulfillment, OrderPayload, Product } from '@/types'
 
@@ -86,7 +86,7 @@ const productOptions = computed(() =>
   products.value.map((p) => ({
     value: p.id,
     label: p.name,
-    hint: `${formatRupiah(p.price)} · stok ${p.stock.toLocaleString('id-ID')}`,
+    hint: `${formatRupiah(p.price)} · stok ${formatNumber(p.stock)}`,
   })),
 )
 
@@ -174,7 +174,7 @@ const total = computed(() => itemsTotal.value + shippingCost.value)
 function stockWarning(row: ItemRow): string | null {
   const product = productById.value.get(row.productId ?? -1)
   if (!product || !row.quantity || row.quantity <= product.stock) return null
-  return `Stok saat ini ${product.stock.toLocaleString('id-ID')}; pesanan belum bisa dikonfirmasi.`
+  return `Stok saat ini ${formatNumber(product.stock)}; pesanan belum bisa dikonfirmasi.`
 }
 
 // ---- Isi dari pesan WhatsApp ----
@@ -200,9 +200,7 @@ function applyPastedMessage() {
     if (existing) existing.quantity = (existing.quantity ?? 0) + item.quantity
     else matched.push(newRow(product.id, item.quantity))
     if (item.variant) {
-      variantNotes.push(
-        `${product.name} — ${item.variant} × ${item.quantity.toLocaleString('id-ID')}`,
-      )
+      variantNotes.push(`${product.name} — ${item.variant} × ${formatNumber(item.quantity)}`)
     }
   }
 

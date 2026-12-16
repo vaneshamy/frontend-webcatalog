@@ -6,8 +6,8 @@ import Drawer from 'primevue/drawer'
 import Popover from 'primevue/popover'
 import { useToast } from 'primevue/usetoast'
 
-import AdminNav from '@/components/AdminNav.vue'
-import PageLoadingOverlay from '@/components/PageLoadingOverlay.vue'
+import AdminNav from '@/components/admin/AdminNav.vue'
+import PageLoadingOverlay from '@/components/admin/PageLoadingOverlay.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useStockAlertsStore } from '@/stores/stockAlerts'
 

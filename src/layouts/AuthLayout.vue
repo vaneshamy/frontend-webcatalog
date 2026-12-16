@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import RoofTruss from '@/components/RoofTruss.vue'
+import RoofTruss from '@/components/common/RoofTruss.vue'
 
 const year = new Date().getFullYear()
 </script>
