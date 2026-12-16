@@ -43,7 +43,8 @@ Buka **http://localhost:5173**.
 | Variabel | Default | Keterangan |
 |---|---|---|
 | `VITE_API_URL` | `http://localhost:8000/api` | Alamat REST API Laravel |
-| `VITE_APP_NAME` | `Web Catalog` | Nama aplikasi di judul tab browser |
+| `VITE_APP_NAME` | `KENCANA` | Nama aplikasi di judul tab browser dan pratinjau link |
+| `VITE_SITE_URL` | `http://localhost:5173` | Alamat publik frontend tanpa `/` di akhir; dipakai untuk URL gambar pratinjau link (`og:image` → `public/og-image.jpg`). Ganti dengan domain asli saat deploy |
 
 ### Perintah lain
 
@@ -76,6 +77,7 @@ Buka **http://localhost:5173**.
 - Detail produk menampilkan galeri: gambar besar + thumbnail untuk berpindah gambar.
 - **Spesifikasi produk**: spesifikasi kunci tampil sebagai chip di kartu katalog (2) dan di bawah nama produk (4). Bagian Spesifikasi di detail produk menampilkan spesifikasi kunci sebagai angka besar dan semua spesifikasi dalam tabel. Bagian ini disembunyikan bila produk belum punya spesifikasi.
 - **Form produk admin**: bagian Spesifikasi berisi baris label + nilai yang bisa ditambah (termasuk pintasan label umum), diurutkan naik/turun, dihapus, dan ditandai **Kunci** (maksimal 4). Validasinya sama dengan backend: wajib diisi, label tidak kembar, maksimal 20 baris. Detail produk admin ikut menampilkan spesifikasinya.
+- **Satuan jual**: di form produk, harga diisi per satuan (batang, lembar, dus, dll.; ada daftar saran, tetap bisa diketik bebas). Satuan tampil di kartu katalog, detail produk ("Rp 165.000 / batang", stok "80 batang"), keranjang, pesan WhatsApp ("10 batang × Rp 98.000"), dan detail pesanan admin.
 - **Varian model & warna**: di form produk, admin menambah model (bisa ditautkan ke salah satu foto galeri) dan warna (nama + kode warna, dengan pintasan warna umum). Di detail produk katalog, pembeli memilih model dan warna di kotak beli; memilih model menampilkan fotonya. Pilihan ikut masuk keranjang (produk sama dengan pilihan berbeda jadi baris terpisah) dan tertulis di bawah nama barang pada pesan WhatsApp. Saat pesan ditempel di Catat Pesanan, baris produk yang sama digabung dan rincian pilihannya dimasukkan ke Catatan. Stok dan harga tetap per produk.
 - Badge **Stok habis**, placeholder bila produk tidak punya gambar.
 
