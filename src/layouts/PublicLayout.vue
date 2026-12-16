@@ -182,7 +182,7 @@ watch(
           <RouterLink
             v-tooltip.bottom="adminLink.label"
             :to="adminLink.to"
-            class="flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200"
+            class="hidden h-10 w-10 items-center justify-center rounded-full transition-colors duration-200 sm:flex"
             :class="overHero ? 'hover:bg-white/10' : 'hover:bg-surface-100'"
             :aria-label="adminLink.label"
           >

@@ -333,7 +333,7 @@ function clearError(field: Field) {
       <Button as="router-link" :to="{ name: 'admin-categories' }" label="Kelola kategori" />
     </EmptyState>
 
-    <form v-else class="grid gap-6 lg:grid-cols-3" novalidate @submit.prevent="submit">
+    <form v-else class="grid grid-cols-1 gap-6 lg:grid-cols-3" novalidate @submit.prevent="submit">
       <!-- Informasi utama -->
       <section
         class="animate-fade-up space-y-5 rounded-xl border border-surface-200 bg-white p-5 sm:p-6 lg:col-span-2"
@@ -477,7 +477,7 @@ function clearError(field: Field) {
             option-value="value"
             :allow-empty="false"
             aria-labelledby="status-label"
-            class="w-full [&>*]:flex-1"
+            class="w-full [&>*]:flex-1 max-sm:[&_.p-togglebutton-content]:px-1.5"
             :invalid="!!errors.status"
           />
           <p class="flex items-center gap-2 text-sm text-surface-500">

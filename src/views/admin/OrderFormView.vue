@@ -552,7 +552,7 @@ async function submit() {
             option-value="value"
             :allow-empty="false"
             aria-labelledby="fulfillment-label"
-            class="w-full [&>*]:flex-1"
+            class="w-full [&>*]:flex-1 max-sm:[&_.p-togglebutton-content]:px-1.5 [&_.p-togglebutton-content]:whitespace-nowrap"
             @change="delete errors.shipping_cost"
           >
             <template #option="{ option }">

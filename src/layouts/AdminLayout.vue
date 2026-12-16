@@ -179,7 +179,9 @@ async function logout() {
           </span>
           <Button
             label="Logout"
+            aria-label="Logout"
             icon="pi pi-sign-out"
+            :pt="{ label: { class: 'hidden sm:inline' } }"
             size="small"
             severity="secondary"
             variant="outlined"

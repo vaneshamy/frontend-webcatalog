@@ -342,7 +342,8 @@ onBeforeUnmount(() => observer?.disconnect())
 <style scoped>
 /* Lebar panggung = 2 × lebar buku, agar buku yang terbuka tetap di tengah. */
 .book-stage {
-  --book-w: 11rem;
+  /* Di HP kecil (≤ 360px) panggung 2 × 11rem lebih lebar dari layar: ikuti lebar layar. */
+  --book-w: min(11rem, calc((100vw - 2rem) / 2));
   width: calc(var(--book-w) * 2);
   perspective: 1800px;
 }

@@ -19,7 +19,7 @@ withDefaults(defineProps<{ dark?: boolean; white?: boolean; caption?: string }>(
       KENCANA
     </span>
     <span
-      class="mt-1 block text-[10px] font-semibold uppercase tracking-[0.3em]"
+      class="mt-1 block whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.15em] sm:tracking-[0.3em]"
       :class="white ? 'text-white/70' : dark ? 'text-zinc-400' : 'text-surface-500'"
     >
       {{ caption }}
